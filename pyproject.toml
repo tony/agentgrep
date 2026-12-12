@@ -135,6 +135,12 @@ exclude = [
 # from one source of truth.
 python-preference = "system"
 
+[tool.uv.sources]
+# Temporary: the branch of git-pull/gp-sphinx#90 renders with mermaid-cli 12
+# and keeps the classic look (git-pull/gp-sphinx#89). Replace with a version
+# bump once a sphinx-gp-mermaid release carries that change.
+sphinx-gp-mermaid = { git = "https://github.com/git-pull/gp-sphinx", subdirectory = "packages/sphinx-gp-mermaid", branch = "mermaid-cli-12" }
+
 [tool.uv.exclude-newer-package]
 ty = false
 # git-pull packages release in lockstep with their workspaces, so a
