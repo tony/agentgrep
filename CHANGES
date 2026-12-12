@@ -53,6 +53,13 @@ layout, which routes edges in straight segments, and a flat `neo` look
 outlined in the theme's table hairline, with no gradient or shadow. Building
 the docs locally now needs Node.js 22.13 or newer.
 
+#### Pan and zoom through event streams (#191)
+
+The {ref}`event stream diagrams <library-event-stream>` scroll sideways
+on small screens to keep labels readable. Open **Full view** to zoom in
+on the path a search result takes to the CLI. Choose **Fit** to see the
+whole diagram.
+
 ## agentgrep 0.1.0a55 (2026-11-14)
 
 agentgrep 0.1.0a55 searches agent history outside the Linux home. From WSL it
