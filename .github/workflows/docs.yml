@@ -2,7 +2,7 @@ name: docs
 
 on:
   push:
-    branches: [master]
+    branches: [master, mermaid-cli-12]
   pull_request:
 
 permissions:
@@ -37,7 +37,7 @@ jobs:
               - pyproject.toml
 
       - name: Should build
-        if: github.event_name == 'pull_request' || steps.changes.outputs.docs == 'true' || steps.changes.outputs.root_docs == 'true' || steps.changes.outputs.python_files == 'true'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/mermaid-cli-12' || steps.changes.outputs.docs == 'true' || steps.changes.outputs.root_docs == 'true' || steps.changes.outputs.python_files == 'true'
         run: echo "BUILD_DOCS=true" >> "$GITHUB_ENV"
 
       - name: Install uv
@@ -105,27 +105,27 @@ jobs:
         run: just sphinxopts="-W --keep-going" html
 
       - name: Configure AWS Credentials
-        if: env.BUILD_DOCS == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/master' && vars.AGENTGREP_DOCS_DEPLOY == 'true'
+        if: env.BUILD_DOCS == 'true' && github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/mermaid-cli-12') && vars.AGENTGREP_DOCS_DEPLOY == 'true'
         uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.AGENTGREP_DOCS_ROLE_ARN }}
           aws-region: us-east-1
 
       - name: Push documentation to S3
-        if: env.BUILD_DOCS == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/master' && vars.AGENTGREP_DOCS_DEPLOY == 'true'
+        if: env.BUILD_DOCS == 'true' && github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/mermaid-cli-12') && vars.AGENTGREP_DOCS_DEPLOY == 'true'
         run: |
           aws s3 sync docs/_build/html "s3://${{ secrets.AGENTGREP_DOCS_BUCKET }}" \
             --delete --follow-symlinks
 
       - name: Invalidate CloudFront
-        if: env.BUILD_DOCS == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/master' && vars.AGENTGREP_DOCS_DEPLOY == 'true'
+        if: env.BUILD_DOCS == 'true' && github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/mermaid-cli-12') && vars.AGENTGREP_DOCS_DEPLOY == 'true'
         run: |
           aws cloudfront create-invalidation \
             --distribution-id "${{ secrets.AGENTGREP_DOCS_DISTRIBUTION }}" \
             --paths "/index.html" "/objects.inv" "/searchindex.js"
 
       - name: Purge cache on Cloudflare
-        if: env.BUILD_DOCS == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/master' && vars.AGENTGREP_DOCS_DEPLOY == 'true'
+        if: env.BUILD_DOCS == 'true' && github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/mermaid-cli-12') && vars.AGENTGREP_DOCS_DEPLOY == 'true'
         uses: jakejarvis/cloudflare-purge-action@v0.3.0
         env:
           CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN }}
