@@ -130,7 +130,11 @@ Commit in this order, skipping a kind with nothing in it. Subjects stay at
    - `source_count <old> -> <new>` on a store agentgrep reads means its
      files moved, were renamed, or were recompressed, and search lost them.
      Make discovery and the adapter follow them, or, when that needs a
-     design, list it first under what was left undone.
+     design, list it first under what was left undone. On a runtime store
+     several rows share, read `unattributed_sources` first.
+   - `unattributed_sources <old> -> <new>` on a runtime store several rows
+     share counts sources that no sharing row's pattern names. Correct the
+     pattern of the row that should name them.
    - New readable conversation store: give it the `primary_chat` or
      `supplementary_chat` role, never `prompt_history`, so default search
      does not open it.

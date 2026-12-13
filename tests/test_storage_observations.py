@@ -356,6 +356,159 @@ def test_check_reports_a_store_that_lost_most_of_its_sources(
     assert any(line.startswith("agent.sessions: source_count") for line in lines) is reported
 
 
+def test_check_reports_unattributed_source_changes() -> None:
+    """Sources no sharing row names point at a pattern to correct."""
+    script = _load_observer()
+
+    def manifest(unattributed: int) -> dict[str, object]:
+        store: dict[str, object] = {"id": "agent.sessions", "source_count": 4}
+        if unattributed:
+            store["unattributed_sources"] = unattributed
+        return {"store": [store]}
+
+    assert "agent.sessions: unattributed_sources 0 -> 3" in script.diff_manifest(
+        manifest(0), manifest(3)
+    )
+    assert "agent.sessions: unattributed_sources 3 -> 0" in script.diff_manifest(
+        manifest(3), manifest(0)
+    )
+    assert not any(
+        "unattributed" in line for line in script.diff_manifest(manifest(3), manifest(3))
+    )
+
+
+_COWORK = "AppData/Roaming/Claude/local-agent-mode-sessions/account/org/session/.claude"
+
+
+class SharedStoreCase(t.NamedTuple):
+    """Sources on Claude's shared runtime stores and what each sharing row counts."""
+
+    test_id: str
+    sources: tuple[tuple[str, str], ...]
+    config_dir: str
+    counts: dict[str, int]
+    unattributed: int
+
+
+SHARED_STORE_CASES: tuple[SharedStoreCase, ...] = (
+    SharedStoreCase(
+        "home-layout",
+        (
+            ("claude.projects", "home/.claude/projects/-w/local.jsonl"),
+            ("claude.projects_subagents", "home/.claude/projects/-w/s/subagents/a.jsonl"),
+            (
+                "claude.projects_subagents",
+                "home/.claude/projects/-w/s/subagents/workflows/run/a.jsonl",
+            ),
+            (
+                "claude.projects",
+                (
+                    "home/Library/Application Support/Claude/local-agent-mode-sessions"
+                    "/account/org/session/.claude/projects/-w/cowork.jsonl"
+                ),
+            ),
+        ),
+        config_dir="",
+        counts={
+            "claude.projects.session": 1,
+            "claude.projects.subagent": 2,
+            "claude.cowork.session": 1,
+            "claude.cowork.subagent": 0,
+        },
+        unattributed=0,
+    ),
+    SharedStoreCase(
+        "windows-host",
+        (
+            ("claude.projects", "Users/someone/.claude/projects/C--Users-someone-w/a.jsonl"),
+            ("claude.projects", f"Users/someone/{_COWORK}/projects/-w/b.jsonl"),
+            (
+                "claude.projects_subagents",
+                f"Users/someone/{_COWORK}/projects/-w/s/subagents/c.jsonl",
+            ),
+        ),
+        config_dir="",
+        counts={
+            "claude.projects.session": 1,
+            "claude.projects.subagent": 0,
+            "claude.cowork.session": 1,
+            "claude.cowork.subagent": 1,
+        },
+        unattributed=0,
+    ),
+    SharedStoreCase(
+        "config-dir-outside-home",
+        (("claude.projects", "cfg/projects/-w/a.jsonl"),),
+        config_dir="cfg",
+        counts={"claude.projects.session": 1, "claude.cowork.session": 0},
+        unattributed=0,
+    ),
+    SharedStoreCase(
+        "config-dir-under-home",
+        (("claude.projects", "home/cfg/projects/-w/a.jsonl"),),
+        config_dir="home/cfg",
+        counts={"claude.projects.session": 1, "claude.cowork.session": 0},
+        unattributed=0,
+    ),
+    SharedStoreCase(
+        "named-by-no-row",
+        (("claude.projects", "home/elsewhere/projects/-w/a.jsonl"),),
+        config_dir="",
+        counts={"claude.projects.session": 0, "claude.cowork.session": 0},
+        unattributed=1,
+    ),
+)
+
+
+@pytest.mark.parametrize(
+    list(SharedStoreCase._fields),
+    SHARED_STORE_CASES,
+    ids=[case.test_id for case in SHARED_STORE_CASES],
+)
+def test_rows_sharing_a_runtime_store_split_its_sources(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    test_id: str,
+    sources: tuple[tuple[str, str], ...],
+    config_dir: str,
+    counts: dict[str, int],
+    unattributed: int,
+) -> None:
+    """Rows sharing a runtime store each count only the sources they name.
+
+    Claude Code and Cowork transcripts both discover as ``claude.projects``.
+    Each row counts the sources its own pattern names, on Linux and Windows
+    alike, and a source no row names is counted as unattributed on every row
+    that shares the store.
+    """
+    from agentgrep import wsl
+
+    discovered: dict[str, list[pathlib.Path]] = collections.defaultdict(list)
+    for key, relative in sources:
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('{"type": "user"}\n', encoding="utf-8")
+        discovered[key].append(path)
+    monkeypatch.setattr(pathlib.Path, "home", lambda: tmp_path / "home")
+    monkeypatch.setenv(wsl.USERS_ROOT_ENV, str(tmp_path / "Users"))
+    if config_dir:
+        monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / config_dir))
+    else:
+        monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    script = _load_observer()
+    monkeypatch.setattr(script, "_read_installed_version", lambda probe: ("1.0.0", "cli"))
+    monkeypatch.setattr(script, "_discovered_sources", lambda agent: dict(discovered))
+    payload = script.observe_agent(script.AgentProbe("claude", homes=(".claude",)))
+    assert payload is not None
+    rows = {
+        str(store["id"]): store for store in t.cast("list[dict[str, object]]", payload["store"])
+    }
+    assert {store_id: rows[store_id]["source_count"] for store_id in counts} == counts
+    assert {store_id: rows[store_id].get("unattributed_sources", 0) for store_id in counts} == (
+        dict.fromkeys(counts, unattributed)
+    )
+
+
 def test_catalogue_rows_share_their_agent_observation_date() -> None:
     """A row with its own ``observed_at`` claims a check its module never made.
 

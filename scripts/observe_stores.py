@@ -55,6 +55,7 @@ import argparse
 import collections
 import dataclasses
 import datetime
+import functools
 import json
 import os
 import pathlib
@@ -75,9 +76,12 @@ SRC_ROOT = REPO_ROOT / "src"
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
-from agentgrep import run_find_query  # noqa: E402  (standalone script bootstraps src/ above)
+from agentgrep import run_find_query, wsl  # noqa: E402  (standalone script bootstraps src/ above)
 from agentgrep.records import AgentName  # noqa: E402  (standalone script bootstraps src/ above)
 from agentgrep.store_catalog import CATALOG  # noqa: E402  (standalone script bootstraps src/ above)
+
+if t.TYPE_CHECKING:
+    from agentgrep.stores import StoreDescriptor
 
 MANIFEST_VERSION = 1
 """Schema version of the emitted TOML manifest.
@@ -687,7 +691,7 @@ inside ``sessions`` and truncates the prefix mid-word.
 
 
 def _expand_braces(pattern: str) -> list[str]:
-    """Expand one ``{a,b}`` alternation group into separate patterns.
+    """Expand every ``{a,b}`` alternation group into separate patterns.
 
     Descriptor rows fold sibling files into one row with brace alternation.
     Each alternative is a distinct claim, so the prefix test has to see them
@@ -702,12 +706,15 @@ def _expand_braces(pattern: str) -> list[str]:
     Returns
     -------
     list[str]
-        One pattern per alternative, or the input unchanged when it has none.
+        One pattern per combination of alternatives, or the input unchanged
+        when it has none.
 
     Examples
     --------
     >>> _expand_braces("${HOME}/.codex/{config.toml,*.toml}")
     ['${HOME}/.codex/config.toml', '${HOME}/.codex/*.toml']
+    >>> _expand_braces("${HOME}/{a,b}/{c,d}")
+    ['${HOME}/a/c', '${HOME}/a/d', '${HOME}/b/c', '${HOME}/b/d']
     >>> _expand_braces("${HOME}/.claude/history.jsonl")
     ['${HOME}/.claude/history.jsonl']
     """
@@ -715,7 +722,11 @@ def _expand_braces(pattern: str) -> list[str]:
     if match is None:
         return [pattern]
     head, tail = pattern[: match.start()], pattern[match.end() :]
-    return [f"{head}{option}{tail}" for option in match.group(1).split(",")]
+    return [
+        expanded
+        for option in match.group(1).split(",")
+        for expanded in _expand_braces(f"{head}{option}{tail}")
+    ]
 
 
 def _strip_pattern(pattern: str) -> str:
@@ -796,6 +807,220 @@ def _brace_group_index(pattern: str) -> int:
     return -1
 
 
+_SEGMENT_WILDCARD_RE = re.compile(r"<[^>]*>|\*+|\?")
+_SEGMENT_PLACEHOLDERS = {"YYYY": r"\d{4}", "MM": r"\d{2}", "DD": r"\d{2}"}
+_ENV_HEAD_ROOT_RE = re.compile(r"\$\{([A-Z_]+) or ((?:\$\{HOME\}|%[A-Z]+%|/)[^{}]*)\}")
+"""An innermost ``${VAR or <root>}`` head whose default is a home, Windows, or absolute root."""
+
+
+@functools.cache
+def _segment_regex(segment: str) -> re.Pattern[str]:
+    """Compile one descriptor path segment into a regex for one real path segment.
+
+    Parameters
+    ----------
+    segment : str
+        One ``/``-separated piece of a descriptor pattern.
+
+    Returns
+    -------
+    re.Pattern[str]
+        Regex to ``fullmatch`` against one real path segment. ``<token>``
+        matches one or more characters, ``*`` zero or more, ``?`` exactly
+        one, and a segment that is only ``YYYY``, ``MM`` or ``DD`` matches
+        the digits of a date shard. Everything else is literal.
+
+    Examples
+    --------
+    >>> bool(_segment_regex("<session_uuid>.jsonl").fullmatch("a1b2.jsonl"))
+    True
+    >>> bool(_segment_regex("<session_uuid>.jsonl").fullmatch(".jsonl"))
+    False
+    >>> bool(_segment_regex("YYYY").fullmatch("2026"))
+    True
+    >>> [bool(_segment_regex("a?c").fullmatch(name)) for name in ("abc", "ac", "abbc")]
+    [True, False, False]
+    >>> bool(_segment_regex("*.json").fullmatch(".json"))
+    True
+    """
+    if segment in _SEGMENT_PLACEHOLDERS:
+        return re.compile(_SEGMENT_PLACEHOLDERS[segment])
+    parts: list[str] = []
+    last = 0
+    for match in _SEGMENT_WILDCARD_RE.finditer(segment):
+        parts.append(re.escape(segment[last : match.start()]))
+        parts.append("." if match.group(0) == "?" else ".+" if match.group(0)[0] == "<" else ".*")
+        last = match.end()
+    parts.append(re.escape(segment[last:]))
+    return re.compile("".join(parts))
+
+
+def _root_alternatives(pattern: str) -> list[str]:
+    """Spell a pattern once for every root its ``${VAR or <root>}`` head can name.
+
+    A head resolves to its default root, or to the variable's value when the
+    variable is set, so both spellings are kept. Nested heads such as
+    ``${CODEX_SQLITE_HOME or ${CODEX_HOME or ${HOME}/.codex}}`` are reduced
+    innermost first, so an outer head's default can be an inner override.
+
+    Parameters
+    ----------
+    pattern : str
+        Descriptor path pattern.
+
+    Returns
+    -------
+    list[str]
+        Distinct spellings, the all-defaults one first.
+
+    Examples
+    --------
+    >>> import os
+    >>> from unittest import mock
+    >>> nested = "${CODEX_SQLITE_HOME or ${CODEX_HOME or ${HOME}/.codex}}/state_5.sqlite"
+    >>> with mock.patch.dict(os.environ, {}, clear=True):
+    ...     _root_alternatives(nested)
+    ['${HOME}/.codex/state_5.sqlite']
+    >>> with mock.patch.dict(os.environ, {"CODEX_HOME": "/srv/codex"}, clear=True):
+    ...     _root_alternatives(nested)
+    ['${HOME}/.codex/state_5.sqlite', '/srv/codex/state_5.sqlite']
+    >>> both = {"CODEX_HOME": "/srv/codex", "CODEX_SQLITE_HOME": "/srv/sqlite"}
+    >>> with mock.patch.dict(os.environ, both, clear=True):
+    ...     _root_alternatives(nested)
+    ['${HOME}/.codex/state_5.sqlite', '/srv/sqlite/state_5.sqlite', '/srv/codex/state_5.sqlite']
+    >>> with mock.patch.dict(os.environ, {"GROK_HOME": "/srv/grok"}, clear=True):
+    ...     _root_alternatives("${GROK_HOME or %USERPROFILE%/.grok}/config.toml")
+    ['%USERPROFILE%/.grok/config.toml', '/srv/grok/config.toml']
+    """
+    match = _ENV_HEAD_ROOT_RE.search(pattern)
+    if match is None:
+        return [pattern]
+    head, tail = pattern[: match.start()], pattern[match.end() :]
+    roots = [match.group(2)]
+    if override := os.environ.get(match.group(1)):
+        roots.append(_path_token(pathlib.Path(override)))
+    return list(
+        dict.fromkeys(
+            spelling for root in roots for spelling in _root_alternatives(f"{head}{root}{tail}")
+        )
+    )
+
+
+def _pattern_segments(pattern: str) -> list[tuple[str, ...]]:
+    """Split a descriptor pattern into path segments, once per spelling.
+
+    Parameters
+    ----------
+    pattern : str
+        Descriptor path pattern.
+
+    Returns
+    -------
+    list[tuple[str, ...]]
+        One segment tuple for every root spelling (see
+        :func:`_root_alternatives`) and every brace alternative.
+
+    Examples
+    --------
+    >>> import os
+    >>> from unittest import mock
+    >>> with mock.patch.dict(os.environ, {}, clear=True):
+    ...     _pattern_segments("${CODEX_HOME or ${HOME}/.codex}/{config,auth}.json")
+    [('${HOME}', '.codex', 'config.json'), ('${HOME}', '.codex', 'auth.json')]
+    """
+    return [
+        tuple(part for part in expanded.split("/") if part)
+        for spelling in _root_alternatives(pattern)
+        for expanded in _expand_braces(spelling)
+    ]
+
+
+def _segments_match(token: str, segments: tuple[str, ...]) -> bool:
+    """Return whether a path is the one a pattern names, segment for segment.
+
+    Parameters
+    ----------
+    token : str
+        Path spelled by :func:`_path_token`.
+    segments : tuple[str, ...]
+        One spelling of a pattern from :func:`_pattern_segments`.
+
+    Returns
+    -------
+    bool
+        ``True`` when every segment matches and the depths agree. A ``**``
+        segment matches whatever lies below it.
+
+    Examples
+    --------
+    >>> _segments_match("${HOME}/.claude/projects/-w/s.jsonl",
+    ...                 ("${HOME}", ".claude", "projects", "<p>", "<s>.jsonl"))
+    True
+    >>> _segments_match("${HOME}/.claude/projects/-w/s/subagents/a.jsonl",
+    ...                 ("${HOME}", ".claude", "projects", "<p>", "<s>.jsonl"))
+    False
+    >>> _segments_match("${HOME}/.claude/projects/s.jsonl",
+    ...                 ("${HOME}", ".claude", "projects", "<p>", "<s>.jsonl"))
+    False
+    >>> _segments_match("${HOME}/a/b/c", ("${HOME}", "a", "**"))
+    True
+    """
+    parts = [part for part in token.split("/") if part]
+    for index, part in enumerate(parts):
+        if index >= len(segments):
+            return False
+        if segments[index] == "**":
+            return True
+        if not _segment_regex(segments[index]).fullmatch(part):
+            return False
+    return len(parts) == len(segments)
+
+
+def _path_token(path: pathlib.Path) -> str:
+    """Spell a real path the way descriptor patterns do, for matching only.
+
+    The result never reaches a manifest; :func:`_tokenize_path` is the gate
+    for anything written.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        Real path.
+
+    Returns
+    -------
+    str
+        ``%USERPROFILE%``, ``%APPDATA%`` or ``%LOCALAPPDATA%`` form for a
+        path in a Windows profile, the ``${HOME}`` form for one under the
+        home directory, and the path unchanged otherwise.
+    """
+    return wsl.display_host_path(path) or _tokenize_path(path)
+
+
+def _row_names(descriptor: StoreDescriptor, path: pathlib.Path) -> bool:
+    """Return whether a row's pattern or a platform variant names a discovered path.
+
+    Parameters
+    ----------
+    descriptor : StoreDescriptor
+        Catalogue row.
+    path : pathlib.Path
+        Discovered source path.
+
+    Returns
+    -------
+    bool
+        ``True`` when any spelling of any of the row's patterns matches the
+        whole path.
+    """
+    token = _path_token(path)
+    return any(
+        _segments_match(token, segments)
+        for pattern in (descriptor.path_pattern, *descriptor.platform_variants.values())
+        for segments in _pattern_segments(pattern)
+    )
+
+
 def observe_agent(probe: AgentProbe) -> dict[str, object] | None:
     """Build one agent's manifest payload from live disk.
 
@@ -817,6 +1042,22 @@ def observe_agent(probe: AgentProbe) -> dict[str, object] | None:
     if not version and not discovered and not on_disk:
         return None
 
+    # A source no sharing row names is counted as unattributed, never dropped.
+    rows_per_key = collections.Counter(
+        key for descriptor in descriptors for key in {spec.store for spec in descriptor.discovery}
+    )
+    named: dict[tuple[str, str], list[pathlib.Path]] = {}
+    unattributed: dict[str, int] = {}
+    for key, rows in rows_per_key.items():
+        if rows == 1:
+            continue
+        attributed: set[pathlib.Path] = set()
+        for descriptor in descriptors:
+            if key in {spec.store for spec in descriptor.discovery}:
+                own = [path for path in discovered.get(key, []) if _row_names(descriptor, path)]
+                named[descriptor.store_id, key] = own
+                attributed.update(own)
+        unattributed[key] = sum(path not in attributed for path in discovered.get(key, []))
     stores: list[dict[str, object]] = []
     for descriptor in descriptors:
         # A descriptor's ``store_id`` is the catalogue name; discovery emits an
@@ -825,7 +1066,11 @@ def observe_agent(probe: AgentProbe) -> dict[str, object] | None:
         # so the join has to go through the specs or every such store reads as
         # absent.
         runtime_keys = sorted({spec.store for spec in descriptor.discovery})
-        paths = [path for key in runtime_keys for path in discovered.get(key, [])]
+        paths = [
+            path
+            for key in runtime_keys
+            for path in named.get((descriptor.store_id, key), discovered.get(key, []))
+        ]
         entry: dict[str, object] = {
             "id": descriptor.store_id,
             "path_pattern": descriptor.path_pattern,
@@ -839,6 +1084,8 @@ def observe_agent(probe: AgentProbe) -> dict[str, object] | None:
         }
         if runtime_keys:
             entry["discovers_as"] = runtime_keys
+        if leftover := sum(unattributed.get(key, 0) for key in runtime_keys):
+            entry["unattributed_sources"] = leftover
         if paths:
             discriminator, key_sets, sampled = _sample_key_sets(paths)
             if discriminator:
@@ -1034,6 +1281,10 @@ def diff_manifest(previous: dict[str, object], current: dict[str, object]) -> li
         elif new_count * 2 < old_count:
             # Files that move or are recompressed leave search with no schema change.
             lines.append(f"{store_id}: source_count {old_count} -> {new_count}, under half")
+        old_lost = int(t.cast("int", old.get("unattributed_sources", 0)))
+        new_lost = int(t.cast("int", new.get("unattributed_sources", 0)))
+        if old_lost != new_lost:
+            lines.append(f"{store_id}: unattributed_sources {old_lost} -> {new_lost}")
         old_key = old.get("discriminator")
         new_key = new.get("discriminator")
         if old_key != new_key:

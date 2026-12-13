@@ -585,7 +585,10 @@ version is bracketed by date instead.
 
 Manifests carry schema only. Source counts and the unclaimed-path list describe
 the machine an observation ran on rather than the agent it observed, so they
-stay out of the rendered page.
+stay out of the rendered page. Rows that discover under one runtime store, as
+Claude Code and Cowork transcripts do, split its sources by their own path
+patterns. A source none of them names is counted in each sharing row's
+`unattributed_sources`, and `check` reports a change in that count.
 
 ## Adding or updating a store
 
