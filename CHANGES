@@ -60,6 +60,13 @@ on small screens to keep labels readable. Open **Full view** to zoom in
 on the path a search result takes to the CLI. Choose **Fit** to see the
 whole diagram.
 
+#### Full view stays on one line after docs updates (#192)
+
+The **Full view** icon stays beside its label when you revisit a diagram.
+In the {ref}`search <search-event-sequence>` and
+{ref}`find <find-event-sequence>` diagrams, “next match” and “no records”
+now share the borders and spacing of the steps they connect.
+
 ## agentgrep 0.1.0a55 (2026-11-14)
 
 agentgrep 0.1.0a55 searches agent history outside the Linux home. From WSL it
