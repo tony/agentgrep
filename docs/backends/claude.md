@@ -234,9 +234,10 @@ Seen in 2.1.310 (2026-10-25); absent in 2.1.269 (2026-09-11).
   `wireToolInputs`. User records add `interruptedMessageId`,
   `permissionDecision`, `queueSkipSlashCommands`, `sandboxed`, `turnOrigin`,
   and `turnPosition`. Search reads none of them.
-- The sample carries no `slug`, which the 2.1.226 through 2.1.269 manifests
-  list on assistant, attachment, system, and user records. Transcripts
-  written by 2.1.299 still carry it, so it went between 2.1.299 and 2.1.310.
+- Session records in the sample carry no `slug`, which the 2.1.226 through
+  2.1.269 manifests list on assistant, attachment, system, and user records.
+  Subagent records still carry it, and the 2.1.346 manifest lists it on
+  session records again, so its absence is sample turnover.
 - The rest of the diff is sample turnover: `pr-link`, `compactMetadata`,
   `logicalParentUuid`, `isCompactSummary`, and `isVisibleInTranscriptOnly`
   still occur in recent transcripts.
