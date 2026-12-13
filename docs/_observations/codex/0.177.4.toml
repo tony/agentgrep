@@ -1,15 +1,9 @@
 manifest_version = 1
 unclaimed = [
-    { path_pattern = "${HOME}/.codex/.credentials.json", kind = "file" },
     { path_pattern = "${HOME}/.codex/.sandbox_migration", kind = "file" },
     { path_pattern = "${HOME}/.codex/AGENTS.md", kind = "file" },
-    { path_pattern = "${HOME}/.codex/archived_sessions", kind = "dir" },
-    { path_pattern = "${HOME}/.codex/generated_images", kind = "dir" },
     { path_pattern = "${HOME}/.codex/mcp-oauth-locks", kind = "dir" },
-    { path_pattern = "${HOME}/.codex/slash_command_usage.json", kind = "file" },
     { path_pattern = "${HOME}/.codex/thread-writer-locks", kind = "dir" },
-    { path_pattern = "${HOME}/.codex/turn_metadata_1.sqlite", kind = "file" },
-    { path_pattern = "${HOME}/.codex/visualizations", kind = "dir" },
 ]
 
 [agent]
@@ -20,7 +14,7 @@ version_source = "cli"
 [observation]
 observed_at = 2026-12-13
 platform = "linux"
-catalog_version = 43
+catalog_version = 44
 generator = "scripts/observe_stores.py"
 
 [[store]]
@@ -55,7 +49,7 @@ discovers_as = [
     "codex.sessions",
 ]
 discriminator = "type"
-records_sampled = 4022
+records_sampled = 4335
 
 [store.record_keys]
 "*" = [
@@ -587,5 +581,53 @@ id = "codex.worktrees"
 path_pattern = "${CODEX_HOME or ${HOME}/.codex}/worktrees/<id>/<repo>/"
 role = "source_tree"
 format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "codex.archived_sessions"
+path_pattern = "${CODEX_HOME or ${HOME}/.codex}/archived_sessions/rollout-<timestamp>-<uuid>.jsonl.zst"
+role = "primary_chat"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "codex.turn_metadata"
+path_pattern = "${CODEX_HOME or ${HOME}/.codex}/turn_metadata_1.sqlite"
+role = "supplementary_chat"
+format = "sqlite"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "codex.generated_images"
+path_pattern = "${CODEX_HOME or ${HOME}/.codex}/generated_images/<id>/<file>.png"
+role = "cache"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "codex.visualizations"
+path_pattern = "${CODEX_HOME or ${HOME}/.codex}/visualizations/YYYY/MM/DD/<id>/<file>"
+role = "cache"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "codex.slash_command_usage"
+path_pattern = "${CODEX_HOME or ${HOME}/.codex}/slash_command_usage.json"
+role = "app_state"
+format = "json_array"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "codex.credentials"
+path_pattern = "${CODEX_HOME or ${HOME}/.codex}/.credentials.json"
+role = "app_state"
+format = "json_object"
 has_discovery = false
 source_count = 0

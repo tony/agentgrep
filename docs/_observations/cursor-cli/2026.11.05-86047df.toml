@@ -7,7 +7,6 @@ unclaimed = [
     { path_pattern = "${HOME}/.cursor/mcp.json", kind = "file" },
     { path_pattern = "${HOME}/.cursor/mcp.json.mcp-swap-backup", kind = "file" },
     { path_pattern = "${HOME}/.cursor/plugins", kind = "dir" },
-    { path_pattern = "${HOME}/.cursor/shell-integration", kind = "dir" },
     { path_pattern = "${HOME}/.cursor/snapshots", kind = "dir" },
     { path_pattern = "${HOME}/.config/cursor/auth.json", kind = "file" },
     { path_pattern = "${HOME}/.config/cursor/cli-config.json", kind = "file" },
@@ -23,7 +22,7 @@ version_source = "cli"
 [observation]
 observed_at = 2026-12-13
 platform = "linux"
-catalog_version = 43
+catalog_version = 44
 generator = "scripts/observe_stores.py"
 
 [[store]]
@@ -270,5 +269,13 @@ id = "cursor-cli.sandbox_policies"
 path_pattern = "${HOME}/.cursor/sandbox-policies/"
 role = "app_state"
 format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "cursor-cli.shell_integration"
+path_pattern = "${HOME}/.cursor/shell-integration/zsh/<startup_file>"
+role = "source_tree"
+format = "text"
 has_discovery = false
 source_count = 0

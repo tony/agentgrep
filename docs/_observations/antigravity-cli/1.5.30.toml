@@ -13,11 +13,8 @@ unclaimed = [
     { path_pattern = "${HOME}/.gemini/antigravity-cli/scratch", kind = "dir" },
     { path_pattern = "${HOME}/.gemini/antigravity-cli/settings.json", kind = "file" },
     { path_pattern = "${HOME}/.gemini/antigravity-cli/updater", kind = "dir" },
-    { path_pattern = "${HOME}/.gemini/antigravity-cli/worktrees", kind = "dir" },
     { path_pattern = "${HOME}/.gemini/config/.migrated", kind = "file" },
-    { path_pattern = "${HOME}/.gemini/config/node_modules", kind = "dir" },
     { path_pattern = "${HOME}/.gemini/config/projects", kind = "dir" },
-    { path_pattern = "${HOME}/.gemini/config/sidecars", kind = "dir" },
 ]
 
 [agent]
@@ -28,7 +25,7 @@ version_source = "cli"
 [observation]
 observed_at = 2026-12-13
 platform = "linux"
-catalog_version = 43
+catalog_version = 44
 generator = "scripts/observe_stores.py"
 
 [[store]]
@@ -200,6 +197,22 @@ source_count = 0
 id = "antigravity-cli.plugin_data"
 path_pattern = "${HOME}/.gemini/antigravity-cli/plugin_data/<plugin>/"
 role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.worktrees"
+path_pattern = "${HOME}/.gemini/antigravity-cli/worktrees/<id>/"
+role = "app_state"
+format = "text"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.sidecar_sdk"
+path_pattern = "${HOME}/.gemini/config/{node_modules,sidecars}/"
+role = "source_tree"
 format = "opaque"
 has_discovery = false
 source_count = 0

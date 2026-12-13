@@ -389,4 +389,20 @@ _CURSOR_CLI_STORES: tuple[StoreDescriptor, ...] = (
         coverage=StoreCoverage.CATALOG_ONLY,
         search_by_default=False,
     ),
+    StoreDescriptor(
+        agent="cursor-cli",
+        store_id="cursor-cli.shell_integration",
+        role=StoreRole.SOURCE_TREE,
+        format=StoreFormat.TEXT,
+        path_pattern="${HOME}/.cursor/shell-integration/zsh/<startup_file>",
+        platform_variants={"win32": "%USERPROFILE%/.cursor/shell-integration/zsh/<startup_file>"},
+        observed_version=_CURSOR_CLI_OBSERVED_VERSION,
+        observed_at=_CURSOR_CLI_OBSERVED_AT,
+        schema_notes=(
+            "zsh startup files (`.zshenv`, `.zprofile`, `.zshrc`, `.zlogin`) that the agent's "
+            "shells load so commands report back to Cursor. Shell code, not history."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
 )

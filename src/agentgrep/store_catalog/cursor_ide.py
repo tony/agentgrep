@@ -214,4 +214,32 @@ _CURSOR_IDE_STORES: tuple[StoreDescriptor, ...] = (
         coverage=StoreCoverage.PRIVATE,
         search_by_default=False,
     ),
+    StoreDescriptor(
+        agent="cursor-ide",
+        store_id="cursor-ide.molten",
+        role=StoreRole.PRIMARY_CHAT,
+        format=StoreFormat.SQLITE,
+        path_pattern="${HOME}/.config/Cursor/molten/molten-search-index.sqlite",
+        platform_variants={
+            "darwin": (
+                "${HOME}/Library/Application Support/Cursor/molten/molten-search-index.sqlite"
+            ),
+            "win32": "%APPDATA%/Cursor/molten/molten-search-index.sqlite",
+        },
+        distinguishes_from=("cursor-ide.state_vscdb",),
+        observed_version=_CURSOR_IDE_OBSERVED_VERSION,
+        observed_at=_CURSOR_IDE_OBSERVED_AT,
+        schema_notes=(
+            "The search index of Cursor's agent window. `sessions` (`session_id`, `host`, "
+            "`root`, `title`, `updated_at`, `workspace`, `project`, `pr_url`, `side_chat`, "
+            "`branches`) and `turns` (`session`, `turn`, `blob`, `user`, `steps`), with "
+            "`messages` linking them and FTS5 tables `bodies` and `titles`. Beside it, "
+            "`molten-store-index.sqlite` and `scm-metadata.sqlite` index cloud stores and pull "
+            "requests, and JSON files hold preferences and window state. One session on the "
+            "Windows side; the Linux path is inferred from Cursor's other rows. agentgrep does "
+            "not read it."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
 )

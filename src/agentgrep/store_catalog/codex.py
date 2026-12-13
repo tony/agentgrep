@@ -1392,4 +1392,112 @@ _CODEX_STORES: tuple[StoreDescriptor, ...] = (
         coverage=StoreCoverage.CATALOG_ONLY,
         search_by_default=False,
     ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.archived_sessions",
+        role=StoreRole.PRIMARY_CHAT,
+        format=StoreFormat.OPAQUE,
+        path_pattern=(
+            "${CODEX_HOME or ${HOME}/.codex}/archived_sessions/rollout-<timestamp>-<uuid>.jsonl.zst"
+        ),
+        env_overrides=("CODEX_HOME",),
+        upstream_ref="github.com/openai/codex@50c90d2e/codex-rs/rollout/src/lib.rs#L89",
+        distinguishes_from=("codex.sessions", "codex.sessions_zst"),
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=(
+            "Archived threads: Codex moves a thread's rollout out of the date-sharded "
+            "`sessions/` tree into this flat directory. All 7,423 files here were "
+            "`codex.sessions_zst` rollouts, still zstd-compressed, written from 2025-09 to "
+            "2026-11. agentgrep discovers `sessions/**/*.jsonl` only, so archived threads are "
+            "not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.turn_metadata",
+        role=StoreRole.SUPPLEMENTARY_CHAT,
+        format=StoreFormat.SQLITE,
+        path_pattern="${CODEX_HOME or ${HOME}/.codex}/turn_metadata_1.sqlite",
+        env_overrides=("CODEX_HOME",),
+        upstream_ref=(
+            "github.com/openai/codex@50c90d2e/codex-rs/app-server/src/turn_metadata.rs#L18"
+        ),
+        distinguishes_from=("codex.sessions",),
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=(
+            "The app server's staging cache for per-turn facts. `turns` (`rollout`, `turn_id`, "
+            "`position`, `final_agent_ordinal`) keys `facts` (`turn`, `ordinal`, `fact_index`, "
+            "`item_id`, `payload`). Most payloads are null; the rest are JSON with a `type` of "
+            "`webSearch`, `steer`, or `attachment`, and a `steer` fact carries the text a user "
+            "sent mid-turn in `input`. The same turns are in the rollout."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.generated_images",
+        role=StoreRole.CACHE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="${CODEX_HOME or ${HOME}/.codex}/generated_images/<id>/<file>.png",
+        env_overrides=("CODEX_HOME",),
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=(
+            "PNG images the image tool generated, one directory per id. Model output files, not "
+            "text."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.visualizations",
+        role=StoreRole.CACHE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="${CODEX_HOME or ${HOME}/.codex}/visualizations/YYYY/MM/DD/<id>/<file>",
+        env_overrides=("CODEX_HOME",),
+        platform_variants={"win32": "%USERPROFILE%/.codex/visualizations/YYYY/MM/DD/<id>/<file>"},
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=(
+            "Rendered visualization output, sharded by date then id: PNG and JPEG images, HTML "
+            "pages, and ZIP bundles. Model output files, not conversation text."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.slash_command_usage",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_ARRAY,
+        path_pattern="${CODEX_HOME or ${HOME}/.codex}/slash_command_usage.json",
+        env_overrides=("CODEX_HOME",),
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=(
+            "A JSON array of slash-command names, most recent first, used to rank the command "
+            "picker. Not conversation content."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.credentials",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern="${CODEX_HOME or ${HOME}/.codex}/.credentials.json",
+        env_overrides=("CODEX_HOME",),
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=("Credential material. Documented but never enumerated."),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
 )

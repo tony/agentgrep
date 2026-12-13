@@ -9,7 +9,6 @@ unclaimed = [
     { path_pattern = "${HOME}/.claude/plugins/installed_plugins.json", kind = "file" },
     { path_pattern = "${HOME}/.claude/plugins/known_marketplaces.json", kind = "file" },
     { path_pattern = "${HOME}/.claude/plugins/plugin-catalog-cache.json", kind = "file" },
-    { path_pattern = "${HOME}/.claude/plugins/up-to-date-pins.json", kind = "file" },
 ]
 
 [agent]
@@ -20,7 +19,7 @@ version_source = "cli"
 [observation]
 observed_at = 2026-12-13
 platform = "linux"
-catalog_version = 43
+catalog_version = 44
 generator = "scripts/observe_stores.py"
 
 [[store]]
@@ -78,7 +77,7 @@ discovers_as = [
     "claude.projects",
 ]
 discriminator = "type"
-records_sampled = 13446
+records_sampled = 13650
 
 [store.record_keys]
 agent-name = [
@@ -419,12 +418,12 @@ path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/projects/<encoded_projec
 role = "supplementary_chat"
 format = "jsonl"
 has_discovery = true
-source_count = 9320
+source_count = 9322
 discovers_as = [
     "claude.projects_subagents",
 ]
 discriminator = "type"
-records_sampled = 10661
+records_sampled = 10241
 
 [store.record_keys]
 api-request = [
@@ -568,7 +567,6 @@ user = [
     "sessionId",
     "slug",
     "sourceToolAssistantUUID",
-    "sourceToolUseID",
     "textAuthors",
     "timestamp",
     "toolDenialKind",
@@ -596,7 +594,7 @@ discovers_as = [
     "claude.projects",
 ]
 discriminator = "type"
-records_sampled = 13446
+records_sampled = 13650
 
 [store.record_keys]
 agent-name = [
@@ -937,12 +935,12 @@ path_pattern = "${HOME}/Library/Application Support/Claude/local-agent-mode-sess
 role = "supplementary_chat"
 format = "jsonl"
 has_discovery = true
-source_count = 9320
+source_count = 9322
 discovers_as = [
     "claude.projects_subagents",
 ]
 discriminator = "type"
-records_sampled = 10661
+records_sampled = 10241
 
 [store.record_keys]
 api-request = [
@@ -1086,7 +1084,6 @@ user = [
     "sessionId",
     "slug",
     "sourceToolAssistantUUID",
-    "sourceToolUseID",
     "textAuthors",
     "timestamp",
     "toolDenialKind",
@@ -1589,5 +1586,13 @@ id = "claude.scratch_dirs"
 path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/{.cc-writes,bridge-spawn,dev-mods,seed-admin,ssh}/"
 role = "app_state"
 format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.plugins_pins"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/plugins/up-to-date-pins.json"
+role = "cache"
+format = "json_object"
 has_discovery = false
 source_count = 0
