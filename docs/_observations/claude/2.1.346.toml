@@ -19,7 +19,7 @@ version_source = "cli"
 [observation]
 observed_at = 2026-12-13
 platform = "linux"
-catalog_version = 44
+catalog_version = 45
 generator = "scripts/observe_stores.py"
 
 [[store]]
@@ -32,7 +32,7 @@ source_count = 0
 
 [[store]]
 id = "claude.projects.subagent_meta"
-path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/projects/<encoded_project>/<session_uuid>/subagents/<agent>.meta.json"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/projects/<encoded_project>/<session_uuid>/subagents/{<agent>.meta.json,workflows/<run_id>/<agent>.meta.json}"
 role = "app_state"
 format = "json_object"
 has_discovery = false
@@ -414,16 +414,16 @@ user = [
 
 [[store]]
 id = "claude.projects.subagent"
-path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/projects/<encoded_project>/<session_uuid>/subagents/<agent>.jsonl"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/projects/<encoded_project>/<session_uuid>/subagents/{<agent>.jsonl,workflows/<run_id>/<agent>.jsonl,workflows/<run_id>/journal.jsonl}"
 role = "supplementary_chat"
 format = "jsonl"
 has_discovery = true
-source_count = 9322
+source_count = 9326
 discovers_as = [
     "claude.projects_subagents",
 ]
 discriminator = "type"
-records_sampled = 10241
+records_sampled = 9938
 
 [store.record_keys]
 api-request = [
@@ -935,12 +935,12 @@ path_pattern = "${HOME}/Library/Application Support/Claude/local-agent-mode-sess
 role = "supplementary_chat"
 format = "jsonl"
 has_discovery = true
-source_count = 9322
+source_count = 9326
 discovers_as = [
     "claude.projects_subagents",
 ]
 discriminator = "type"
-records_sampled = 10241
+records_sampled = 9938
 
 [store.record_keys]
 api-request = [

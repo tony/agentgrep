@@ -112,7 +112,7 @@ def _claude_transcript_title(path: pathlib.Path) -> str | None:
 
     A session transcript names itself: see :func:`_claude_session_title`. A
     subagent transcript ``agent-<id>.jsonl`` sits beside an
-    ``agent-<id>.meta.json`` sidecar whose ``description`` (the Task-tool
+    ``agent-<id>.meta.json`` sidecar whose ``description`` (the ``Agent``-tool
     dispatch text) or ``name`` names the run. A missing sidecar is normal —
     workflow ``journal.jsonl`` files have none — and yields no title.
     """

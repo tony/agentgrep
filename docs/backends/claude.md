@@ -92,13 +92,17 @@ renamed once and never re-titled after a long stretch would carry no title.
 A title is searchable text, so a term in it matches every record of the
 session.
 
-Sub-agent dispatches nest under `<session_uuid>/subagents/` and use
-the same record parser. agentgrep reports them as the distinct runtime store
+Sub-agent dispatches nest under `<session_uuid>/subagents/`. A Workflow-tool
+run keeps its sub-agents under `subagents/workflows/<run_id>/`, which is not the
+`workflows/scripts/` folder beside `subagents/`. Each run folder also holds a
+`journal.jsonl` of run events, which yields no records. All of them go through
+the same record parser, and agentgrep reports them as the distinct runtime store
 `claude.projects_subagents` so main session files and nested sub-agent files do
-not collapse into one source. Each sub-agent transcript titles its records
-from the {storage:storeref}`claude.projects.subagent_meta` sidecar beside it:
-the dispatch `description`, else its `name`. A title is searchable text, so a
-term in it matches every record of that transcript.
+not collapse into one source. A sub-agent transcript titles its records from
+the {storage:storeref}`claude.projects.subagent_meta` sidecar beside it, when it
+has one that names the run: the dispatch `description`, else its `name`. A
+title is searchable text, so a term in it matches every record of that
+transcript.
 
 ### Store database
 

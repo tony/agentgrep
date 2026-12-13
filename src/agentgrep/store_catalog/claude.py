@@ -55,22 +55,24 @@ _CLAUDE_STORES: tuple[StoreDescriptor, ...] = (
         format=StoreFormat.JSON_OBJECT,
         path_pattern=(
             "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/projects/<encoded_project>/"
-            "<session_uuid>/subagents/<agent>.meta.json"
+            "<session_uuid>/subagents/{<agent>.meta.json,workflows/<run_id>/<agent>.meta.json}"
         ),
         env_overrides=("CLAUDE_CONFIG_DIR",),
         observed_version=_CLAUDE_OBSERVED_VERSION,
         observed_at=_CLAUDE_OBSERVED_AT,
         schema_notes=(
-            "Sidecar beside each subagent transcript, carrying `spawnDepth`, "
-            "`agentType`, and — when the dispatch came from the Task tool — "
-            "`toolUseId`, `description`, `model`, and `parentAgentId`. "
-            "`description` is the dispatch text, the only record of why a "
-            "subagent was spawned; agentgrep reads it, else `name`, as the "
-            "title of every record in the transcript beside it. `model` is only "
-            "the requested alias (`sonnet`, `inherit`); the transcript's "
-            "assistant turns carry the resolved model, which is what records "
-            "report. Worktree-scoped runs also carry `worktreePath` and "
-            "`spawnedWithWorktree`."
+            "Sidecar beside a sub-agent transcript. Every one carries "
+            "`spawnDepth` and `agentType`. A dispatch from the `Agent` tool "
+            "carries `toolUseId`; one from a Workflow-tool run, under "
+            "`workflows/<run_id>/`, usually carries `workflowPhase` instead, and "
+            "a few, such as a forked skill's, carry neither. Most carry "
+            "`description`, the dispatch text and the only record of why a "
+            "sub-agent was spawned; agentgrep reads it, else `name`, as the title "
+            "of every record in the transcript beside it. `model`, when present, "
+            "is the model as requested (`sonnet`, `inherit`, or a full id); the "
+            "transcript's assistant turns carry the resolved model, which is what "
+            "records report. Some carry `parentAgentId`, and worktree-scoped runs "
+            "carry `spawnedWithWorktree` and usually `worktreePath`."
         ),
         distinguishes_from=("claude.projects.subagent",),
         coverage=StoreCoverage.CATALOG_ONLY,
@@ -203,21 +205,27 @@ _CLAUDE_STORES: tuple[StoreDescriptor, ...] = (
         role=StoreRole.SUPPLEMENTARY_CHAT,
         format=StoreFormat.JSONL,
         path_pattern=(
-            "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/projects/"
-            "<encoded_project>/<session_uuid>/subagents/<agent>.jsonl"
+            "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/projects/<encoded_project>/"
+            "<session_uuid>/subagents/{<agent>.jsonl,workflows/<run_id>/<agent>.jsonl,"
+            "workflows/<run_id>/journal.jsonl}"
         ),
         env_overrides=("CLAUDE_CONFIG_DIR",),
         platform_variants={
             "win32": (
                 "%USERPROFILE%/.claude/projects/<encoded_project>/<session_uuid>/"
-                "subagents/<agent>.jsonl"
+                "subagents/{<agent>.jsonl,workflows/<run_id>/<agent>.jsonl,"
+                "workflows/<run_id>/journal.jsonl}"
             ),
         },
         observed_version=_CLAUDE_OBSERVED_VERSION,
         observed_at=_CLAUDE_OBSERVED_AT,
         schema_notes=(
-            "Same JSONL line format as the parent session. Each file is one sub-agent "
-            "dispatch from the Task tool."
+            "Each `<agent>.jsonl` has the same JSONL line format as the parent session "
+            "and holds one sub-agent run: usually an `Agent`-tool dispatch or, under "
+            "`workflows/<run_id>/`, one dispatched by a Workflow-tool run, and "
+            "sometimes a forked skill. Each run folder also holds one `journal.jsonl` "
+            "of run events typed `started`, `launched`, `result`, or `failed`; it has "
+            "no sidecar and yields no records."
         ),
         distinguishes_from=("claude.projects.session",),
         search_by_default=True,
