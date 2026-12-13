@@ -111,7 +111,8 @@ _UNCLAIMED_NOISE = re.compile(
     (\.lock$)              # advisory locks, recreated every run
     | (\.(bak|backup|orig|tmp)([.-].*)?$)   # editor and tooling backups
     | (\.bak\.)            # scripts/mcp_swap.py writes config.toml.bak.<tag>
-    | (-(wal|shm)$)        # SQLite sidecars of an already-claimed database
+    | (\.[^./]*-backup$)   # backup copies, e.g. mcp.json.mcp-swap-backup
+    | (-(wal|shm|journal)$)  # SQLite sidecars of an already-claimed database
     | (^\.DS_Store$)
     """,
     re.VERBOSE,
@@ -119,7 +120,7 @@ _UNCLAIMED_NOISE = re.compile(
 """Entries that are never a real coverage gap.
 
 An unclaimed list is only useful if a human reads it, so churn that no
-catalogue row would ever want — lock files, tooling backups, SQLite write-ahead
+catalogue row would ever want — lock files, tooling backups, SQLite
 sidecars — is filtered out. This repo's own ``scripts/mcp_swap.py`` writes
 ``config.toml.bak.mcp-swap-<stamp>`` into several agent homes, which would
 otherwise dominate the list.
@@ -610,12 +611,15 @@ def _encoded_home_re() -> re.Pattern[str]:
 
 
 def _unclaimed_entries(probe: AgentProbe, claimed: list[str]) -> list[dict[str, object]]:
-    """List paths under an agent home that no descriptor pattern mentions.
+    """List paths under an agent home that no descriptor pattern claims.
 
-    Matching is deliberately literal and generous: an entry counts as claimed
-    when its tokenized path appears as a substring of any descriptor pattern,
-    or vice versa. A generous test under-reports rather than crying wolf, and
-    an under-report is the safer failure for a signal a human triages.
+    An entry is claimed when a descriptor pattern accounts for it segment by
+    segment (see :func:`_segments_claim`), or starts with the literal head a
+    pattern has before its first wildcard. A pattern with no wildcard claims
+    through its segments alone, so it never claims a longer name. A pattern
+    that joins two paths with the word "and" claims through each.
+    Project-local rows (``<project_root>/...``) claim nothing here, since their
+    first segments match any directory.
 
     An unclaimed directory is listed once and never descended into. The names
     inside it — session ids, plugin names, telemetry files — identify
@@ -635,7 +639,14 @@ def _unclaimed_entries(probe: AgentProbe, claimed: list[str]) -> list[dict[str, 
     list[dict[str, object]]
         Sorted unclaimed entries carrying tokenized path and kind.
     """
-    claimed_text = "\n".join(claimed)
+    claimed = [part for pattern in claimed for part in pattern.split(" and ")]
+    spellings = [
+        segments
+        for pattern in claimed
+        for segments in _pattern_segments(pattern)
+        if not segments[0].startswith("<")
+        and not (len(segments) > 1 and _PROJECT_ROOT_RE.fullmatch(segments[1]))
+    ]
     # Expand ``{a,b}`` alternation before taking prefixes. Truncating at the
     # brace instead collapses a row like ``.../{settings*.json,keybindings.json}``
     # to the bare agent home, which then claims every entry underneath it and
@@ -649,8 +660,8 @@ def _unclaimed_entries(probe: AgentProbe, claimed: list[str]) -> list[dict[str, 
     prefixes = [
         prefix
         for pattern in claimed
-        for expanded in _expand_braces(pattern)
-        if (prefix := _strip_pattern(expanded)) != "\x00"
+        for expanded in _expand_braces(_root_alternatives(pattern)[0])
+        if (prefix := _strip_pattern(expanded)) not in {"\x00", expanded}
         and any(prefix.startswith(f"{root}/") and prefix.rstrip("/") != root for root in roots)
     ]
 
@@ -670,11 +681,11 @@ def _unclaimed_entries(probe: AgentProbe, claimed: list[str]) -> list[dict[str, 
                 leaf = candidate.name
                 if _UNCLAIMED_NOISE.search(leaf):
                     continue
-                if leaf in claimed_text or token in claimed_text:
+                is_dir = candidate.is_dir()
+                if any(_segments_claim(token, segments, is_dir=is_dir) for segments in spellings):
                     continue
                 if any(token.startswith(prefix) for prefix in prefixes):
                     continue
-                is_dir = candidate.is_dir()
                 if is_dir:
                     unclaimed_dirs.append(candidate)
                 if encoded_home.search(leaf):
@@ -691,14 +702,16 @@ def _unclaimed_entries(probe: AgentProbe, claimed: list[str]) -> list[dict[str, 
     return unique
 
 
-_ENV_HEAD_RE = re.compile(r"\$\{[A-Z_]+ or (\$\{HOME\}[^}]*)\}")
 _BRACE_GROUP_RE = re.compile(r"(?<!\$)\{([^{}]*)\}")
-_DATE_PLACEHOLDER_RE = re.compile(r"(?<=/)(?:YYYY|MM|DD)(?=/)")
-"""A date placeholder occupying a whole path segment.
+_DATE_PLACEHOLDER = r"(?:YYYY|MM|DD|hh|mm|ss)"
+_DATE_RUN_RE = re.compile(
+    rf"(?<![A-Za-z]){_DATE_PLACEHOLDER}(?:[-T:_.]?{_DATE_PLACEHOLDER})*(?![A-Za-z])"
+)
+"""A run of date and time placeholders, alone in a segment or inside a name.
 
-Anchored to segment boundaries on purpose: a bare ``ss`` alternative matches
-inside ``sessions`` and truncates the prefix mid-word.
+Bounded by non-letters on purpose: a bare ``ss`` matches inside ``sessions``.
 """
+_PROJECT_ROOT_RE = re.compile(r"<[^>]*>")
 
 
 def _expand_braces(pattern: str) -> list[str]:
@@ -766,13 +779,15 @@ def _strip_pattern(pattern: str) -> str:
     '${HOME}/.grok/sessions/'
     >>> _strip_pattern("${GROK_HOME or ${HOME}/.grok}/logs/unified.jsonl")
     '${HOME}/.grok/logs/unified.jsonl'
+    >>> _strip_pattern("${HOME}/.codex/sessions/rollout-YYYY-MM-DDThh-mm-ss-<uuid>.jsonl")
+    '${HOME}/.codex/sessions/rollout-'
     >>> _strip_pattern("%APPDATA%/Code/User/globalStorage/state.vscdb")
     '\x00'
     """
-    pattern = _ENV_HEAD_RE.sub(r"\1", pattern)
-    # Codex spells its date-sharded path with literal YYYY/MM/DD placeholders
-    # rather than <tokens>, so those are a third kind of wildcard to stop at.
-    date_stop = _DATE_PLACEHOLDER_RE.search(pattern)
+    pattern = _root_alternatives(pattern)[0]
+    # Date placeholders (``YYYY``, ``MM-DD``) are a wildcard too, as a whole
+    # segment or inside a name.
+    date_stop = _DATE_RUN_RE.search(pattern)
     stops = [
         pattern.find("<"),
         pattern.find("*"),
@@ -818,8 +833,7 @@ def _brace_group_index(pattern: str) -> int:
     return -1
 
 
-_SEGMENT_WILDCARD_RE = re.compile(r"<[^>]*>|\*+|\?")
-_SEGMENT_PLACEHOLDERS = {"YYYY": r"\d{4}", "MM": r"\d{2}", "DD": r"\d{2}"}
+_SEGMENT_WILDCARD_RE = re.compile(rf"<[^>]*>|\*+|\?|{_DATE_RUN_RE.pattern}")
 _ENV_HEAD_ROOT_RE = re.compile(r"\$\{([A-Z_]+) or ((?:\$\{HOME\}|%[A-Z]+%|/)[^{}]*)\}")
 """An innermost ``${VAR or <root>}`` head whose default is a home, Windows, or absolute root."""
 
@@ -838,8 +852,9 @@ def _segment_regex(segment: str) -> re.Pattern[str]:
     re.Pattern[str]
         Regex to ``fullmatch`` against one real path segment. ``<token>``
         matches one or more characters, ``*`` zero or more, ``?`` exactly
-        one, and a segment that is only ``YYYY``, ``MM`` or ``DD`` matches
-        the digits of a date shard. Everything else is literal.
+        one, and a run of ``YYYY``, ``MM``, ``DD``, ``hh``, ``mm`` and ``ss``
+        placeholders matches digits, alone or inside a name. Everything else
+        is literal.
 
     Examples
     --------
@@ -849,18 +864,35 @@ def _segment_regex(segment: str) -> re.Pattern[str]:
     False
     >>> bool(_segment_regex("YYYY").fullmatch("2026"))
     True
+    >>> bool(_segment_regex("rollout-YYYY-MM-DDThh-mm-ss-<id>.jsonl").fullmatch(
+    ...     "rollout-2026-12-13T09-30-00-a1.jsonl"))
+    True
+    >>> bool(_segment_regex("sessions").fullmatch("sessions"))
+    True
     >>> [bool(_segment_regex("a?c").fullmatch(name)) for name in ("abc", "ac", "abbc")]
     [True, False, False]
     >>> bool(_segment_regex("*.json").fullmatch(".json"))
     True
     """
-    if segment in _SEGMENT_PLACEHOLDERS:
-        return re.compile(_SEGMENT_PLACEHOLDERS[segment])
     parts: list[str] = []
     last = 0
     for match in _SEGMENT_WILDCARD_RE.finditer(segment):
         parts.append(re.escape(segment[last : match.start()]))
-        parts.append("." if match.group(0) == "?" else ".+" if match.group(0)[0] == "<" else ".*")
+        wildcard = match.group(0)
+        if wildcard == "?":
+            parts.append(".")
+        elif wildcard[0] == "<":
+            parts.append(".+")
+        elif wildcard[0] == "*":
+            parts.append(".*")
+        else:
+            parts.append(
+                re.sub(
+                    _DATE_PLACEHOLDER,
+                    lambda shard: r"\d{4}" if shard.group(0) == "YYYY" else r"\d{2}",
+                    re.escape(wildcard),
+                )
+            )
         last = match.end()
     parts.append(re.escape(segment[last:]))
     return re.compile("".join(parts))
@@ -985,6 +1017,45 @@ def _segments_match(token: str, segments: tuple[str, ...]) -> bool:
         if not _segment_regex(segments[index]).fullmatch(part):
             return False
     return len(parts) == len(segments)
+
+
+def _segments_claim(token: str, segments: tuple[str, ...], *, is_dir: bool) -> bool:
+    """Return whether a pattern accounts for a path found under an agent home.
+
+    Parameters
+    ----------
+    token : str
+        Path spelled by :func:`_path_token`.
+    segments : tuple[str, ...]
+        One spelling of a pattern from :func:`_pattern_segments`.
+    is_dir : bool
+        Whether the path is a directory.
+
+    Returns
+    -------
+    bool
+        ``True`` when the pattern names the path, names a directory the path
+        lies under, or, for a directory, names a path inside it. Each segment
+        must match whole: ``logs/mcp-extra.json`` does not account for
+        ``logs/mcp``.
+
+    Examples
+    --------
+    >>> spelling = ("${HOME}", ".a", "logs", "mcp-extra.json")
+    >>> _segments_claim("${HOME}/.a/logs", spelling, is_dir=True)
+    True
+    >>> _segments_claim("${HOME}/.a/logs/mcp", spelling, is_dir=True)
+    False
+    >>> _segments_claim("${HOME}/.a/logs", spelling, is_dir=False)
+    False
+    """
+    parts = [part for part in token.split("/") if part]
+    for index, part in enumerate(parts):
+        if index >= len(segments) or segments[index] == "**":
+            return True
+        if not _segment_regex(segments[index]).fullmatch(part):
+            return False
+    return is_dir or len(parts) == len(segments)
 
 
 def _path_token(path: pathlib.Path) -> str:

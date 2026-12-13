@@ -179,8 +179,153 @@ def test_unclaimed_listing_stops_at_an_unclaimed_directory(
     monkeypatch.setattr(pathlib.Path, "home", lambda: tmp_path)
     script = _load_observer()
     probe = script.AgentProbe("agent", homes=(".agent",))
-    entries = script._unclaimed_entries(probe, ["${HOME}/.agent/sessions.json"])
+    entries = script._unclaimed_entries(probe, ["${HOME}/.agent/sessions/index.json"])
     reported = {entry["path_pattern"] for entry in entries}
+    assert (f"${{HOME}}/{path}" in reported) is listed
+
+
+class ClaimCase(t.NamedTuple):
+    """A row pattern, a path under a synthetic agent home, and whether it is listed."""
+
+    test_id: str
+    pattern: str
+    path: str
+    listed: bool
+
+
+CLAIM_CASES: tuple[ClaimCase, ...] = (
+    ClaimCase(
+        "name-inside-a-longer-name",
+        "${HOME}/.agent/logs/mcp-extra.json",
+        ".agent/logs/mcp",
+        listed=True,
+    ),
+    ClaimCase(
+        "longer-name-claims-no-shorter",
+        "${HOME}/.agent/data/history.jsonl",
+        ".agent/data/history.json",
+        listed=True,
+    ),
+    ClaimCase(
+        "literal-name-claims-only-itself",
+        "${HOME}/.agent/history.json",
+        ".agent/history.jsonl",
+        listed=True,
+    ),
+    ClaimCase(
+        "literal-name-under-an-env-head",
+        "${AGENT_HOME or ${HOME}/.agent}/history.json",
+        ".agent/history.jsonl",
+        listed=True,
+    ),
+    ClaimCase(
+        "literal-name-under-a-nested-head",
+        "${AGENT_SQL or ${AGENT_HOME or ${HOME}/.agent}}/state.sqlite",
+        ".agent/state.sqlite3",
+        listed=True,
+    ),
+    ClaimCase(
+        "file-under-a-wildcard-head",
+        "${HOME}/.agent/projects/<id>/repo.json",
+        ".agent/projects/a-1b2c.json",
+        listed=False,
+    ),
+    ClaimCase(
+        "wildcard-head-behind-nested-env-heads",
+        "${AGENT_SQL or ${AGENT_HOME or ${HOME}/.agent}}/projects/<id>/repo.json",
+        ".agent/projects/a-1b2c.json",
+        listed=False,
+    ),
+    ClaimCase(
+        "path-under-a-named-directory",
+        "${HOME}/.agent/cache/",
+        ".agent/cache/a-1b2c.log",
+        listed=False,
+    ),
+    ClaimCase(
+        "each-path-of-a-joined-pattern",
+        "${HOME}/.agent/NOTES.md and known project roots/{NOTES.md,.notes.md}",
+        ".agent/NOTES.md",
+        listed=False,
+    ),
+    ClaimCase(
+        "project-local-row",
+        "<project_root>/.agent/local.json",
+        ".agent/local.json",
+        listed=True,
+    ),
+    ClaimCase(
+        "known-project-root-row",
+        "${HOME}/<known_project_root>/NOTES.md",
+        ".agent/NOTES.md",
+        listed=True,
+    ),
+    ClaimCase(
+        "backup-copy-is-noise",
+        "${HOME}/.agent/x.json",
+        ".agent/x.json.mcp-swap-backup",
+        listed=False,
+    ),
+    ClaimCase(
+        "backup-named-directory-is-listed",
+        "${HOME}/.agent/x.json",
+        ".agent/agent-backup",
+        listed=True,
+    ),
+    ClaimCase(
+        "sqlite-journal-is-noise",
+        "${HOME}/.agent/state.sqlite",
+        ".agent/state.sqlite-journal",
+        listed=False,
+    ),
+    ClaimCase(
+        "date-run-inside-a-name",
+        "${HOME}/.agent/YYYY-MM-DD.log",
+        ".agent/2026-12-13.log",
+        listed=False,
+    ),
+    ClaimCase(
+        "date-run-is-only-digits",
+        "${HOME}/.agent/YYYY-MM-DD.log",
+        ".agent/notes.log",
+        listed=True,
+    ),
+)
+
+
+@pytest.mark.parametrize(
+    list(ClaimCase._fields),
+    CLAIM_CASES,
+    ids=[case.test_id for case in CLAIM_CASES],
+)
+def test_claims_match_whole_path_segments(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    test_id: str,
+    pattern: str,
+    path: str,
+    listed: bool,
+) -> None:
+    """A row claims what its pattern names segment by segment, never a substring.
+
+    Date and time placeholders stand for digits wherever they sit in a
+    segment. The literal head before a pattern's first wildcard claims what
+    starts with it, behind an environment override too, and a pattern that
+    joins two paths with the word "and" claims through each. A project-local row
+    claims nothing under an agent home, and another tool's ``-backup`` copy
+    or a SQLite journal is never listed.
+    """
+    target = tmp_path / path
+    if target.suffix:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.touch()
+    else:
+        (target / "entry.log").parent.mkdir(parents=True)
+        (target / "entry.log").touch()
+    monkeypatch.setattr(pathlib.Path, "home", lambda: tmp_path)
+    script = _load_observer()
+    probe = script.AgentProbe("agent", homes=(".agent",))
+    reported = {entry["path_pattern"] for entry in script._unclaimed_entries(probe, [pattern])}
     assert (f"${{HOME}}/{path}" in reported) is listed
 
 
