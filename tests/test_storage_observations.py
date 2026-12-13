@@ -257,6 +257,26 @@ def test_antigravity_ide_reads_its_own_version(
     assert script._read_installed_version(probe) == ("1.13.3", "version_file")
 
 
+def test_antigravity_2_reads_its_version_from_the_build_directory(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Antigravity 2's remote server keeps ``bin/<version>/`` and ships no ``product.json``."""
+    bin_dir = tmp_path / ".antigravity-server" / "bin"
+    stale = bin_dir / ("f" * 40) / "product.json"
+    stale.parent.mkdir(parents=True)
+    stale.write_text(json.dumps({"ideVersion": "1.13.3"}), encoding="utf-8")
+    for build, mtime in (("2.38.0", 2_000_000_000), ("2.37.0", 1_000_000_000)):
+        build_dir = bin_dir / build
+        build_dir.mkdir()
+        (build_dir / "language_server").write_bytes(b"")
+        os.utime(build_dir, (mtime, mtime))
+    monkeypatch.setattr(pathlib.Path, "home", lambda: tmp_path)
+    script = _load_observer()
+    (probe,) = (probe for probe in script.AGENT_PROBES if probe.agent == "antigravity-ide")
+    assert script._read_installed_version(probe) == ("2.38.0", "version_dir")
+
+
 def test_windows_launcher_is_read_not_run(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,

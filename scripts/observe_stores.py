@@ -155,6 +155,11 @@ class AgentProbe:
         the agent ships none.
     version_key : str
         Top-level key read from ``version_file``.
+    version_dir : str
+        ``${HOME}``-relative glob of directories each named for a version,
+        tried before ``version_file``. The newest whose whole name is a
+        version wins; a per-commit build folder never matches. ``""`` when
+        the agent keeps none.
     """
 
     agent: str
@@ -162,6 +167,7 @@ class AgentProbe:
     homes: tuple[str, ...] = ()
     version_file: str = ""
     version_key: str = "version"
+    version_dir: str = ""
 
 
 AGENT_PROBES: tuple[AgentProbe, ...] = (
@@ -185,8 +191,10 @@ AGENT_PROBES: tuple[AgentProbe, ...] = (
         (),
         (".gemini/antigravity",),
         version_file=".antigravity-server/bin/*/product.json",
-        # ``version`` there is the VS Code release Antigravity forks.
+        # ``version`` there is the VS Code release Antigravity 1 forks.
         version_key="ideVersion",
+        # Antigravity 2 is no VS Code fork: ``bin/<version>/language_server``.
+        version_dir=".antigravity-server/bin/*",
     ),
     AgentProbe(
         "grok",
@@ -289,8 +297,8 @@ def _read_installed_version(probe: AgentProbe) -> tuple[str, str]:
     Returns
     -------
     tuple[str, str]
-        ``(version, source)`` where source is ``cli``, ``version_file``, or
-        ``unknown``.
+        ``(version, source)`` where source is ``cli``, ``version_dir``,
+        ``version_file``, or ``unknown``.
     """
     executable = shutil.which(probe.command[0]) if probe.command else None
     if executable is not None and pathlib.Path(executable).is_relative_to(WINDOWS_MOUNT):
@@ -312,6 +320,15 @@ def _read_installed_version(probe: AgentProbe) -> tuple[str, str]:
             match = _VERSION_RE.search(completed.stdout)
             if match is not None:
                 return match.group(0), "cli"
+
+    if probe.version_dir:
+        builds = [
+            build
+            for build in pathlib.Path.home().glob(probe.version_dir)
+            if build.is_dir() and _VERSION_RE.fullmatch(build.name)
+        ]
+        if builds:
+            return max(builds, key=_mtime).name, "version_dir"
 
     if probe.version_file:
         matches = sorted(pathlib.Path.home().glob(probe.version_file), key=_mtime)
