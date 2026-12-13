@@ -9,7 +9,7 @@ so `--deep` does not select Gemini conversations.
 
 Base path: `~/.gemini` (env override: `GEMINI_CLI_HOME`).
 
-`observed_version`: `gemini-cli v0.65.0` (observed 2026-10-25);
+`observed_version`: `gemini-cli v0.73.0` (observed 2026-12-13);
 types pinned at HEAD `927170fc`.
 
 ## Stores

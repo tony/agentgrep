@@ -13,7 +13,7 @@ Base path: `~/.config/Code/User` on Linux
 `%APPDATA%/Code/User` on Windows). Env overrides: `VSCODE_APPDATA`,
 `AGENTGREP_WSL_USERS_ROOT`.
 
-`observed_version`: `VS Code 1.143.0` (observed 2026-10-25).
+`observed_version`: `VS Code 1.149.1` (observed 2026-12-13).
 
 Unlike Windsurf's encrypted conversation blobs, the transcripts are plain text
 agentgrep can read directly. Editions are covered side by side: stable `Code`,

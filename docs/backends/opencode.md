@@ -12,7 +12,7 @@ Base path: `~/.local/share/opencode` (env overrides: `XDG_DATA_HOME`,
 `OPENCODE_DB`); prompt history under `~/.local/state/opencode` (env override:
 `XDG_STATE_HOME`).
 
-`observed_version`: `opencode v1.19.4` (observed 2026-10-25).
+`observed_version`: `opencode v1.19.6` (observed 2026-12-13).
 
 OpenCode (anomalyco/opencode) stores conversations in a single SQLite
 database, `opencode.db`, under its XDG data directory

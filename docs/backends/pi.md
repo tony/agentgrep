@@ -10,7 +10,7 @@ route this backend.
 
 Base path: `~/.pi/agent` (env override: `PI_CODING_AGENT_DIR`).
 
-`observed_version`: `pi v1.4.0` (observed 2026-10-25).
+`observed_version`: `pi v1.10.0` (observed 2026-12-13).
 
 pi (the earendil-works "Pi Agent Harness") groups transcripts by
 working directory. The directory key is the cwd with its leading slash

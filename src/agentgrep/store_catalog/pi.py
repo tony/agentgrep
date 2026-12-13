@@ -11,7 +11,7 @@ from agentgrep.stores import (
     StoreRole,
 )
 
-_PI_OBSERVED_VERSION = "pi v1.4.0"
+_PI_OBSERVED_VERSION = "pi v1.10.0"
 """App version the Pi rows below were verified against.
 
 The observation date lives in ``observed_at`` alone. Repeating it here

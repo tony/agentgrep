@@ -11,7 +11,7 @@ plans, and skills. For searchable Antigravity history, reach for
 
 Base path: `~/.gemini/antigravity` (no observed env override).
 
-`observed_version`: `Antigravity 1.13.3` (observed 2026-10-25).
+`observed_version`: `Antigravity 2.38.0` (observed 2026-12-13).
 
 The version is the `ideVersion` of the WSL remote-server build under
 `~/.antigravity-server/bin/`, the build that last wrote these stores; the

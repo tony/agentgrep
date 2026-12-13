@@ -11,24 +11,24 @@ if t.TYPE_CHECKING:
     from agentgrep.stores import StoreDescriptor
 
 OBSERVED_AT = datetime.date(2026, 5, 17)
-_CATALOG_CAPTURED_AT = datetime.date(2026, 10, 25)
+_CATALOG_CAPTURED_AT = datetime.date(2026, 12, 13)
 
 # Every agent below was re-observed against its installed version on
-# 2026-10-25. The recorded shapes live in
+# 2026-12-13. The recorded shapes live in
 # ``docs/_observations/<agent>/<version>.toml``; re-run
 # ``scripts/observe_stores.py check --agent all`` to test these dates against
 # live disk rather than trusting them.
-_GROK_OBSERVED_AT = datetime.date(2026, 10, 25)
-_CLAUDE_OBSERVED_AT = datetime.date(2026, 10, 25)
-_CURSOR_IDE_OBSERVED_AT = datetime.date(2026, 10, 25)
-_PI_OBSERVED_AT = datetime.date(2026, 10, 25)
-_OPENCODE_OBSERVED_AT = datetime.date(2026, 10, 25)
-_ANTIGRAVITY_CLI_OBSERVED_AT = datetime.date(2026, 10, 25)
-_ANTIGRAVITY_IDE_OBSERVED_AT = datetime.date(2026, 10, 25)
-_GEMINI_OBSERVED_AT = datetime.date(2026, 10, 25)
-_CURSOR_CLI_OBSERVED_AT = datetime.date(2026, 10, 25)
-_CODEX_OBSERVED_AT = datetime.date(2026, 10, 25)
-_VSCODE_OBSERVED_AT = datetime.date(2026, 10, 25)
+_GROK_OBSERVED_AT = datetime.date(2026, 12, 13)
+_CLAUDE_OBSERVED_AT = datetime.date(2026, 12, 13)
+_CURSOR_IDE_OBSERVED_AT = datetime.date(2026, 12, 13)
+_PI_OBSERVED_AT = datetime.date(2026, 12, 13)
+_OPENCODE_OBSERVED_AT = datetime.date(2026, 12, 13)
+_ANTIGRAVITY_CLI_OBSERVED_AT = datetime.date(2026, 12, 13)
+_ANTIGRAVITY_IDE_OBSERVED_AT = datetime.date(2026, 12, 13)
+_GEMINI_OBSERVED_AT = datetime.date(2026, 12, 13)
+_CURSOR_CLI_OBSERVED_AT = datetime.date(2026, 12, 13)
+_CODEX_OBSERVED_AT = datetime.date(2026, 12, 13)
+_VSCODE_OBSERVED_AT = datetime.date(2026, 12, 13)
 
 # Windsurf keeps its own date. Its newest build (2.3.15, read from the
 # remote server's product.json) wrote none of the catalogued data: the

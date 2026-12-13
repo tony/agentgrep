@@ -12,7 +12,7 @@ from agentgrep.stores import (
     VersionDetectionStrategy,
 )
 
-_CURSOR_CLI_OBSERVED_VERSION = "cursor-agent 2026.10.22-27dcf5f"
+_CURSOR_CLI_OBSERVED_VERSION = "cursor-agent 2026.11.05-86047df"
 """App version the Cursor CLI rows below were verified against.
 
 The observation date lives in ``observed_at`` alone. Repeating it here

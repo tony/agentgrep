@@ -15,7 +15,7 @@ Windows profile's `%USERPROFILE%/.claude` is searched too; see
 {doc}`windows`. The Claude desktop app adds its own directory, covered under
 {ref}`backend-claude-desktop`.
 
-`observed_version`: `claude-code v2.1.310` (observed 2026-10-25).
+`observed_version`: `claude-code v2.1.346` (observed 2026-12-13).
 
 ## Stores
 
