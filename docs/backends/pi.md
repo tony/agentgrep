@@ -122,6 +122,10 @@ credentials and is documented but never enumerated from disk.
 Each entry brackets a change between the observation that first saw it and
 the last one that did not; see {ref}`storage-observations`.
 
+### 1.10.0
+
+Observed 2026-12-13: no store changes since 1.4.0 (2026-10-25).
+
 ### 1.4.0
 
 Seen in 1.4.0 (2026-10-25); absent in 0.85.1 (2026-09-11).

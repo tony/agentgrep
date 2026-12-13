@@ -154,6 +154,27 @@ absent.
 Each entry brackets a change between the observation that first saw it and
 the last one that did not; see {ref}`storage-observations`.
 
+### 1.0.112
+
+Seen in 1.0.112 (2026-12-13); absent in 1.0.70 (2026-10-25).
+
+- `agent-host-daemon/` appears, the Grok Build desktop app's agent host,
+  catalogued as {storage:storeref}`grok.agent_host_daemon`. Its `sessions/<session_id>/`
+  directories hold a key-value `session.sqlite` with prompts and conversation
+  blobs, plus a `meta.json`, catalogued as {storage:storeref}`grok.agent_host_sessions`.
+  None existed here and one did on the Windows side; agentgrep does not read
+  them.
+- `experiments_remote.json`, `mcp_credentials.json`, and an empty
+  `process-records/` appear, catalogued as {storage:storeref}`grok.experiments_remote`,
+  {storage:storeref}`grok.mcp_credentials` (private), and {storage:storeref}`grok.process_records`. The
+  per-server stderr logs in `logs/mcp/`, present before, are catalogued since
+  as {storage:storeref}`grok.mcp_logs`.
+- The Windows side also has `build-desktop/`, whose `byok.json` holds API
+  keys, catalogued as {storage:storeref}`grok.build_desktop` (private).
+- The newest subagent `meta.json` files carry an `error` key, and
+  `fork_copy_error` and `resumed_from`, seen in 1.0.25 and 1.0.70, are absent
+  from this sample; all three are optional. Search reads none of them.
+
 ### 1.0.70
 
 Seen in 1.0.70 (2026-10-25); absent in 1.0.25 (2026-09-11).

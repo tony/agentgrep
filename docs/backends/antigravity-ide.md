@@ -47,6 +47,16 @@ The encryption is on the loose `.pb` file, not on protobuf. The sibling
 {storage:storeref}`antigravity-cli.conversations`' SQLite rows still decode —
 which is why that store stays readable while this one does not.
 
+### Conversation summaries (readable, not searched)
+
+{storage:storeref}`antigravity-ide.conversation_summaries` is plain SQLite at
+`conversation_summaries.db`, written by Antigravity 2. Its
+`conversation_summaries` table has one row per conversation, with `title` and
+`preview` as text, a `raw_summary` blob, step counts, timestamps, workspace
+URIs, and parent links. Its `conversations_fts` FTS5 table indexes chunks of
+whole conversations, with `user_body` and `agent_body` stored as text. The
+text is readable, but no adapter reads it yet.
+
 ### Implicit artifacts (encrypted, unsupported)
 
 {storage:storeref}`antigravity-ide.implicit` files at
@@ -71,6 +81,33 @@ catalogued separately as inspectable plan text.
 
 Each entry brackets a change between the observation that first saw it and
 the last one that did not; see {ref}`storage-observations`.
+
+### 2.38.0
+
+Seen in 2.38.0 (2026-12-13); absent in 1.13.3 (2026-10-25).
+
+- Antigravity 2, an Electron desktop app, replaced the VS Code-based
+  Antigravity on 2026-12-03. Its remote server keeps
+  `bin/<version>/language_server` with no `product.json`, so the observer
+  now reads the version from that folder's name.
+- `conversation_summaries.db` appears: plain SQLite with one summary per
+  conversation and an FTS5 index holding user and agent text. It is
+  catalogued as {storage:storeref}`antigravity-ide.conversation_summaries` and is not
+  searched.
+- `agyhub_summaries_proto.pb` and `antigravity_state.pbtxt` appear, the
+  counterparts of agy's `jetbox_summaries_proto.pb` and `jetski_state.pbtxt`,
+  catalogued as {storage:storeref}`antigravity-ide.hub_summaries` and
+  {storage:storeref}`antigravity-ide.state`.
+- The install unpacks `bin/`, `lib/`, and `builtin/`
+  ({storage:storeref}`antigravity-ide.runtime`), creates `crashes/`, `daemon/`,
+  `sidecar_data/`, `plugin_data/`, and `cache/marketplaces/`
+  ({storage:storeref}`antigravity-ide.runtime_state`, {storage:storeref}`antigravity-ide.plugin_data`,
+  {storage:storeref}`antigravity-ide.marketplaces`), and writes
+  `~/.gemini/jetski-standalone-oauth-token`
+  ({storage:storeref}`antigravity-ide.standalone_oauth`, private).
+- `conversations/` gained four `.pb` files during the install and none since,
+  while the summaries kept changing through 2026-12-06, so where Antigravity 2
+  keeps its transcripts on the observed machine is unknown.
 
 ### Observed 2026-10-25
 

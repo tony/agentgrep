@@ -217,6 +217,36 @@ prompt history.
 Each entry brackets a change between the observation that first saw it and
 the last one that did not; see {ref}`storage-observations`.
 
+### 2.1.346
+
+Seen in 2.1.346 (2026-12-13); absent in 2.1.310 (2026-10-25).
+
+- Session transcripts add nine record types: `api-request-route`,
+  `artifact-autoreact-ledger`, `artifact-comment-monitor`,
+  `data-flow-incomplete`, `data-flow-records`, `derived-from`,
+  `history-suppression`, `session-owner`, and `tools-used`. Subagent
+  transcripts add `data-flow-records`. None carries a role-tagged message,
+  and across every transcript on the observed machine none yielded a
+  result.
+- User records add `earlierMessages`, a list of `kind` and `text` items with
+  no role; search does not read it, so the messages it repeats are not
+  returned twice. They also add `clientPlatform`, `dataFlowOn`,
+  `invokedSkill`, `mcpCallNotReadOnly`, `mcpMeta`, `queueTranscriptOnly`,
+  `rowSource`, `sentAtMs`, `serverClassifierContext`,
+  `summarizedTurnPromptUuids`, `toolDenialBeforeRun`,
+  `toolResultFileRefusal`, `toolResultScreened`, `toolResultTypedCommand`,
+  `turnAttributionKey`, and `turnPromptId`.
+- Assistant records add `dataFlowOn`, `failedResponseHadNoToolCall`,
+  `madeBy`, `promptCacheRequested`, `requestSessionId`,
+  `serverClassifierRequest`, `staysIfReplyIsCut`, `supersedesLimitRefusals`,
+  and `toolInputStreamMs`. Subagent records add `attributionMcpServer`,
+  `attributionMcpTool`, `brief`, `textAuthors`, `toolLimits`, and
+  `toolResultRemedy`. `api-request` records add `account`,
+  `echoWireToolInputs`, and `thread`; `bridge-session` records add
+  `noHistoryBackfill`. Search reads none of these keys.
+- `~/.claude/plugins/up-to-date-pins.json` appears, catalogued as
+  {storage:storeref}`claude.plugins_pins`.
+
 ### 2.1.310
 
 Seen in 2.1.310 (2026-10-25); absent in 2.1.269 (2026-09-11).

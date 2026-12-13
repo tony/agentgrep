@@ -207,6 +207,28 @@ filter.
 Each entry brackets a change between the observation that first saw it and
 the last one that did not; see {ref}`storage-observations`.
 
+### 0.177.4
+
+Seen in 0.177.4 (2026-12-13); absent in 0.164.0 (2026-10-25).
+
+- `archived_sessions/` appears: archived threads, moved out of the
+  date-sharded `sessions/` tree into one flat directory. All 7,423 files
+  there were compressed rollouts last written from 2025-09 to 2026-11. They
+  are catalogued as {storage:storeref}`codex.archived_sessions` and are not searched.
+- `sessions/` now holds 3,598 compressed rollouts beside a few plain ones and
+  the 227 legacy `.json` sessions. The observer counts only the plain and
+  legacy files, so its source count falls well below 0.164.0's. With so few
+  plain rollouts, the newest-files key sample now reaches the
+  legacy sessions, whose `session`, `items`, `record_type`, and role-tagged
+  `message` keys appear in the manifest. Those keys are not new.
+- `turn_metadata_1.sqlite` appears: the app server stages per-turn facts
+  there until the turn completes. A `steer` fact carries text sent mid-turn.
+  It is catalogued as {storage:storeref}`codex.turn_metadata` and is not searched.
+- `generated_images/`, `visualizations/`, `slash_command_usage.json`, and
+  `.credentials.json` appear, catalogued as {storage:storeref}`codex.generated_images`,
+  {storage:storeref}`codex.visualizations`, {storage:storeref}`codex.slash_command_usage`, and
+  {storage:storeref}`codex.credentials`; the credentials are private.
+
 ### 0.164.0
 
 Seen in 0.164.0 (2026-10-25); absent in 0.154.0 (2026-09-11).

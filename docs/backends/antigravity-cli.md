@@ -122,6 +122,18 @@ Antigravity conversations without telling you the exact build.
 Each entry brackets a change between the observation that first saw it and
 the last one that did not; see {ref}`storage-observations`.
 
+### 1.5.30
+
+Seen in 1.5.30 (2026-12-13); absent in 1.4.7 (2026-10-25).
+
+- No conversation store changed shape.
+- `worktrees/` appears, one directory per worktree holding small scratch
+  files, catalogued as {storage:storeref}`antigravity-cli.worktrees`.
+- `~/.gemini/config/node_modules/sidecar_sdk` and an empty
+  `~/.gemini/config/sidecars/` appear, both created on 2026-12-03, the day
+  Antigravity 2 was installed. They are catalogued as
+  {storage:storeref}`antigravity-cli.sidecar_sdk`.
+
 ### 1.4.7
 
 Seen in 1.4.7 (2026-10-25); absent in 1.2.1 (2026-09-11).

@@ -106,6 +106,12 @@ does not reach this backend.
 Each entry brackets a change between the observation that first saw it and
 the last one that did not; see {ref}`storage-observations`.
 
+### 0.73.0
+
+Observed 2026-12-13: no store changes since 0.65.0 (2026-10-25). The
+`~/.gemini/jetski-standalone-oauth-token` beside them belongs to the
+Antigravity 2 install; see {ref}`backend-antigravity-ide`.
+
 ### 0.65.0
 
 Observed 2026-10-25: no store changes since 0.59.0 (2026-09-11).

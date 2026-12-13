@@ -102,6 +102,20 @@ from Linux. `AGENTGREP_WSL_USERS_ROOT` overrides the mount root (default
 Each entry brackets a change between the observation that first saw it and
 the last one that did not; see {ref}`storage-observations`.
 
+### 3.33.34
+
+Seen in 3.33.34 (2026-12-13); absent in 3.26.13 (2026-10-25). Both are the
+WSL remote-server build.
+
+- The global and workspace `state.vscdb` add a `remoteAgentHeaders` table
+  (`sessionId`, `hostKey`, `updatedAtMs`, `value`), empty when observed.
+  Search does not read it.
+- A first walk of the Windows-side app data found `%APPDATA%/Cursor/molten/`,
+  the agent window's store, catalogued as {storage:storeref}`cursor-ide.molten`. Its search
+  index holds sessions, turns, and FTS5 tables of message bodies and titles,
+  and agentgrep does not read it. The Windows side was not walked before, so
+  this does not date when Cursor added it.
+
 ### Observed 2026-10-25
 
 The observer now reads a version for the WSL remote-server build, 3.26.13
