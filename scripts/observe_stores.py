@@ -76,7 +76,7 @@ SRC_ROOT = REPO_ROOT / "src"
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
-from agentgrep import run_find_query, wsl  # noqa: E402  (standalone script bootstraps src/ above)
+from agentgrep import discover_sources, select_backends, wsl  # noqa: E402  (standalone script bootstraps src/ above)
 from agentgrep.records import AgentName  # noqa: E402  (standalone script bootstraps src/ above)
 from agentgrep.store_catalog import CATALOG  # noqa: E402  (standalone script bootstraps src/ above)
 
@@ -126,6 +126,9 @@ otherwise dominate the list.
 """
 
 _VERSION_RE = re.compile(r"\d+\.\d+[.\w-]*")
+
+_SCHEMA_NAME_RE = re.compile(r"[$A-Za-z_][\w$.:-]{0,63}")
+"""A key or discriminator value short and plain enough to be a schema name, not data."""
 
 WINDOWS_MOUNT = pathlib.Path("/mnt")
 """Where WSL mounts the Windows drives.
@@ -351,12 +354,13 @@ def _read_installed_version(probe: AgentProbe) -> tuple[str, str]:
 
 
 def _discovered_sources(agent: str) -> dict[str, list[pathlib.Path]]:
-    """Group discovered source paths by catalogue ``store_id``.
+    """Group discovered source paths by runtime store key.
 
     Uses agentgrep's own discovery rather than a private walk, so the manifest
     records what the shipped code actually finds. A store the catalogue names
-    but discovery never reaches therefore shows ``present = false`` — which is
-    exactly the gap worth recording.
+    but discovery never reaches therefore shows ``source_count = 0`` — which is
+    exactly the gap worth recording. Discovery also covers stores default
+    search skips, except ``private`` ones, which it never enumerates.
 
     Parameters
     ----------
@@ -366,22 +370,22 @@ def _discovered_sources(agent: str) -> dict[str, list[pathlib.Path]]:
     Returns
     -------
     dict[str, list[pathlib.Path]]
-        Mapping of store id to discovered paths, newest first.
+        Mapping of runtime store key to discovered paths, newest first.
     """
     try:
-        records = run_find_query(
+        handles = discover_sources(
             pathlib.Path.home(),
             (t.cast("AgentName", agent),),
-            pattern=None,
-            limit=None,
+            select_backends(),
+            include_non_default=True,
+            version_detail="none",
         )
     except ValueError:
         return {}
 
     grouped: dict[str, list[pathlib.Path]] = collections.defaultdict(list)
-    for record in records:
-        if record.store:
-            grouped[record.store].append(record.path)
+    for handle in handles:
+        grouped[handle.store].append(handle.path)
     for paths in grouped.values():
         paths.sort(key=_mtime, reverse=True)
     return dict(grouped)
@@ -494,7 +498,10 @@ def _sample_key_sets(paths: list[pathlib.Path]) -> tuple[str, dict[str, list[str
     """Collect per-discriminator key sets from a store's sources.
 
     Only key *names* are retained. Values are inspected solely to read the
-    discriminator, which is itself a schema token rather than user content.
+    discriminator. A key or discriminator value that does not read as a schema
+    name (see :data:`_SCHEMA_NAME_RE`) is left out, so a store that keys an
+    object by path or puts free text where a type would be cannot write that
+    text into a committed manifest.
 
     Parameters
     ----------
@@ -519,8 +526,8 @@ def _sample_key_sets(paths: list[pathlib.Path]) -> tuple[str, dict[str, list[str
     grouped: dict[str, set[str]] = collections.defaultdict(set)
     for record in records:
         value = record.get(discriminator) if discriminator else None
-        bucket = value if isinstance(value, str) else "*"
-        grouped[bucket].update(record.keys())
+        bucket = value if isinstance(value, str) and _SCHEMA_NAME_RE.fullmatch(value) else "*"
+        grouped[bucket].update(key for key in record if _SCHEMA_NAME_RE.fullmatch(key))
     return (
         discriminator,
         {key: sorted(value) for key, value in sorted(grouped.items())},
@@ -531,8 +538,12 @@ def _sample_key_sets(paths: list[pathlib.Path]) -> tuple[str, dict[str, list[str
 def _sqlite_schema(path: pathlib.Path) -> dict[str, list[str]]:
     """Read table and column names from a SQLite file, read-only.
 
-    Opened through a ``file:`` URI in ``mode=ro`` so an observation can never
-    write, checkpoint, or upgrade a live agent database.
+    Opened through a ``file:`` URI with ``mode=ro`` and ``immutable=1``.
+    ``immutable=1`` keeps an observation from writing the ``-wal`` and
+    ``-shm`` files a plain ``mode=ro`` open creates beside a WAL database;
+    ``mode=ro`` keeps a path that vanished since discovery from being created
+    empty. The schema comes from the main file alone, so a table or column
+    still in a live writer's WAL is missed until the writer checkpoints it.
 
     Parameters
     ----------
@@ -544,7 +555,7 @@ def _sqlite_schema(path: pathlib.Path) -> dict[str, list[str]]:
     dict[str, list[str]]
         Mapping of table name to column names. Empty when unreadable.
     """
-    uri = f"file:{path}?mode=ro"
+    uri = f"{path.absolute().as_uri()}?mode=ro&immutable=1"
     schema: dict[str, list[str]] = {}
     try:
         with sqlite3.connect(uri, uri=True, timeout=5.0) as connection:

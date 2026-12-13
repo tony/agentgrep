@@ -561,10 +561,12 @@ drift stays invisible until a human re-audits by hand.
 
 `docs/_observations/<agent>/<version>.toml` records the observation itself.
 Each manifest holds, per store, the record discriminator, the key set seen for
-each of its values, and the tables and columns of any SQLite file. Two
-manifests for the same agent at different versions diff as text, so "did Grok
-stop writing `timestamp`?" is a question you answer by reading rather than by
-re-opening the store.
+each of its values, and the tables and columns of any SQLite file. It covers
+every store with a discovery rule, whether or not default search opens it;
+`private` stores are never enumerated. SQLite files are opened as immutable, so
+reading one writes nothing beside it. Two manifests for the same agent at
+different versions diff as text, so "did Grok stop writing `timestamp`?" is a
+question you answer by reading rather than by re-opening the store.
 
 Backend pages render those shapes beside each store card, and the build warns
 when a catalogue stamp and the newest manifest disagree. The warning names both

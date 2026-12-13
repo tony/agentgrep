@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import pathlib
+import sqlite3
 import sys
 import typing as t
 
@@ -375,6 +376,74 @@ def test_check_reports_unattributed_source_changes() -> None:
     assert not any(
         "unattributed" in line for line in script.diff_manifest(manifest(3), manifest(3))
     )
+
+
+def test_opt_in_stores_count_their_sources(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A store default search skips is still observed, not reported absent.
+
+    ``codex.session_index`` is opt-in, so discovery for search leaves it out;
+    the observer has to ask for every store a reader could open.
+    """
+    from agentgrep import wsl
+
+    index = tmp_path / ".codex" / "session_index.jsonl"
+    index.parent.mkdir()
+    index.write_text('{"id": "a"}\n', encoding="utf-8")
+    monkeypatch.setattr(pathlib.Path, "home", lambda: tmp_path)
+    monkeypatch.delenv("CODEX_HOME", raising=False)
+    monkeypatch.delenv("CODEX_SQLITE_HOME", raising=False)
+    monkeypatch.setenv(wsl.USERS_ROOT_ENV, str(tmp_path / "no-windows-host"))
+    script = _load_observer()
+    assert script._discovered_sources("codex").get("codex.session_index") == [index]
+
+
+def test_sampled_names_exclude_values(tmp_path: pathlib.Path) -> None:
+    """A manifest keeps key names and discriminator values that read as schema names.
+
+    A path used as a key or free text in ``type`` would otherwise reach a
+    committed manifest.
+    """
+    source = tmp_path / "records.jsonl"
+    record = {"type": "a sentence a user typed", "C:/work/repo": 1, "id": 2}
+    source.write_text(json.dumps(record) + "\n", encoding="utf-8")
+    script = _load_observer()
+    assert script._sample_key_sets([source]) == ("type", {"*": ["id", "type"]}, 1)
+
+
+def test_sqlite_schema_leaves_no_side_files(tmp_path: pathlib.Path) -> None:
+    """Reading a WAL database's schema leaves nothing beside it in an agent home."""
+    database = tmp_path / "state.sqlite"
+    with sqlite3.connect(database) as connection:
+        connection.execute("PRAGMA journal_mode=WAL")
+        connection.execute("CREATE TABLE threads (id TEXT)")
+    connection.close()
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["state.sqlite"]
+    script = _load_observer()
+    assert script._sqlite_schema(database) == {"threads": ["id"]}
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["state.sqlite"]
+
+
+def test_sqlite_schema_creates_nothing_for_a_missing_path(tmp_path: pathlib.Path) -> None:
+    """A database that vanished since discovery is not recreated in an agent home."""
+    script = _load_observer()
+    assert script._sqlite_schema(tmp_path / "gone.sqlite") == {}
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_sqlite_schema_reads_a_relative_path(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A relative ``CODEX_HOME`` makes discovery return relative database paths."""
+    with sqlite3.connect(tmp_path / "state.sqlite") as connection:
+        connection.execute("CREATE TABLE threads (id TEXT)")
+    connection.close()
+    script = _load_observer()
+    monkeypatch.chdir(tmp_path)
+    assert script._sqlite_schema(pathlib.Path("state.sqlite")) == {"threads": ["id"]}
 
 
 _COWORK = "AppData/Roaming/Claude/local-agent-mode-sessions/account/org/session/.claude"
