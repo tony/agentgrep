@@ -397,6 +397,44 @@ _ANTIGRAVITY_CLI_STORES: tuple[StoreDescriptor, ...] = (
         coverage=StoreCoverage.CATALOG_ONLY,
         search_by_default=False,
     ),
+    StoreDescriptor(
+        agent="antigravity-cli",
+        store_id="antigravity-cli.conversation_summaries",
+        role=StoreRole.SUPPLEMENTARY_CHAT,
+        format=StoreFormat.SQLITE,
+        path_pattern="${HOME}/.gemini/antigravity-cli/conversation_summaries.db",
+        distinguishes_from=(
+            "antigravity-cli.conversations",
+            "antigravity-ide.conversation_summaries",
+        ),
+        observed_version=_ANTIGRAVITY_CLI_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_CLI_OBSERVED_AT,
+        schema_notes=(
+            "Plain SQLite with the same tables as "
+            "`antigravity-ide.conversation_summaries`: one `conversation_summaries` "
+            "row per conversation with title, preview, and a raw summary blob, "
+            "`conversation_parents`, and an FTS5 index `conversations_fts` over "
+            "chunks of conversations. "
+            "Not searched; search reads the conversations themselves."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="antigravity-cli",
+        store_id="antigravity-cli.projects",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern="${HOME}/.gemini/config/{projects/<id>.json,.migrated}",
+        observed_version=_ANTIGRAVITY_CLI_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_CLI_OBSERVED_AT,
+        schema_notes=(
+            "One JSON file per project with `id`, `name`, and `projectResources`, and "
+            "an empty `.migrated` marker. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
 )
 
 # `agy` is closed source; its changelog confirms Windows support with the same

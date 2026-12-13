@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from agentgrep.store_catalog._common import _CLAUDE_OBSERVED_AT
+from agentgrep.store_catalog._common import _CLAUDE_OBSERVED_AT, with_windows_home_variants
 from agentgrep.stores import (
     DiscoverySpec,
     StoreCoverage,
@@ -504,9 +504,9 @@ _CLAUDE_STORES: tuple[StoreDescriptor, ...] = (
         store_id="claude.desktop_chat_cache",
         role=StoreRole.CACHE,
         format=StoreFormat.LEVELDB,
-        path_pattern="%APPDATA%/Claude/IndexedDB/https_claude.ai_0.indexeddb.leveldb/",
+        path_pattern="%APPDATA%/Claude/IndexedDB/https_claude.ai_0.indexeddb.{leveldb,blob}/",
         platform_variants={
-            "win32": "%APPDATA%/Claude/IndexedDB/https_claude.ai_0.indexeddb.leveldb/",
+            "win32": "%APPDATA%/Claude/IndexedDB/https_claude.ai_0.indexeddb.{leveldb,blob}/",
         },
         observed_version=_CLAUDE_OBSERVED_VERSION,
         observed_at=_CLAUDE_OBSERVED_AT,
@@ -518,7 +518,8 @@ _CLAUDE_STORES: tuple[StoreDescriptor, ...] = (
             "recently, evicted by rule; the `keyval-store` database holds a "
             "Snappy-compressed React Query cache whose `chat_conversation_list` "
             "carries conversation names and summaries. Values are V8-serialized "
-            "inside Blink envelopes, some in blob files. The full chat history "
+            "inside Blink envelopes, some in blob files in the `.blob` folder. "
+            "The full chat history "
             "stays on Anthropic's servers; this rolling cache is documented, not "
             "searched."
         ),
@@ -1684,4 +1685,179 @@ _CLAUDE_STORES: tuple[StoreDescriptor, ...] = (
         coverage=StoreCoverage.CATALOG_ONLY,
         search_by_default=False,
     ),
+    StoreDescriptor(
+        agent="claude",
+        store_id="claude.plugins_data",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/plugins/data/<plugin>/",
+        env_overrides=("CLAUDE_CONFIG_DIR",),
+        observed_version=_CLAUDE_OBSERVED_VERSION,
+        observed_at=_CLAUDE_OBSERVED_AT,
+        schema_notes=(
+            "One data folder per installed plugin, named after it, for the plugin's "
+            "own state. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="claude",
+        store_id="claude.plugins_store",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern="${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/plugins/store/<plugin>.json",
+        env_overrides=("CLAUDE_CONFIG_DIR",),
+        observed_version=_CLAUDE_OBSERVED_VERSION,
+        observed_at=_CLAUDE_OBSERVED_AT,
+        schema_notes=(
+            "One JSON file per built-in plugin, named "
+            "`cc-plugin-<name>_builtin-<hash>.json`. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="claude",
+        store_id="claude.desktop_profile",
+        role=StoreRole.CACHE,
+        format=StoreFormat.OPAQUE,
+        path_pattern=(
+            "%APPDATA%/Claude/{Cache,Code Cache,Crashpad,DawnGraphiteCache,"
+            "DawnWebGPUCache,Extension State,File System,GPUCache,GPUPersistentCache,"
+            "GrShaderCache,Local Storage,Network,Session Storage,ShaderCache,"
+            "Shared Dictionary,VideoDecodeStats,WebStorage,blob_storage,"
+            "shared_proto_db,DIPS,Local State,Preferences}"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Claude/{Cache,Code Cache,Crashpad,DawnGraphiteCache,"
+                "DawnWebGPUCache,Extension State,File System,GPUCache,GPUPersistentCache,"
+                "GrShaderCache,Local Storage,Network,Session Storage,ShaderCache,"
+                "Shared Dictionary,VideoDecodeStats,WebStorage,blob_storage,"
+                "shared_proto_db,DIPS,Local State,Preferences}"
+            )
+        },
+        distinguishes_from=("claude.desktop_chat_cache",),
+        observed_version=_CLAUDE_OBSERVED_VERSION,
+        observed_at=_CLAUDE_OBSERVED_AT,
+        schema_notes=(
+            "Claude desktop on Windows. Electron's Chromium profile: caches (`Cache`, "
+            "`Code Cache`, `GPUCache`, and the Dawn and shader caches), `Local "
+            "Storage`, `Session Storage`, `Network` (cookies), `Local State`, and "
+            "`Preferences`. Cookies and web storage can hold sign-in tokens, so it is "
+            "documented and never enumerated. Its claude.ai IndexedDB is "
+            "`claude.desktop_chat_cache`."
+        ),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="claude",
+        store_id="claude.desktop_secrets",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern=(
+            "%APPDATA%/Claude/{config.json,ssh-remote-server-state.json,"
+            "remote-control-state.json,ccd-ids.json,ant-did,ant-device-registry.json}"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Claude/{config.json,ssh-remote-server-state.json,"
+                "remote-control-state.json,ccd-ids.json,ant-did,ant-device-registry.json}"
+            )
+        },
+        observed_version=_CLAUDE_OBSERVED_VERSION,
+        observed_at=_CLAUDE_OBSERVED_AT,
+        schema_notes=(
+            "Claude desktop state on Windows that carries secrets or device identity: "
+            "`config.json` holds an OAuth token cache beside its window and boot "
+            "layout, `ssh-remote-server-state.json` remote-server tokens, "
+            "`remote-control-state.json` identities and a telemetry salt, "
+            "`ccd-ids.json` a salt, and `ant-did` and `ant-device-registry.json` "
+            "device identifiers keyed by account. Documented but never enumerated."
+        ),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="claude",
+        store_id="claude.desktop_state",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern=(
+            "%APPDATA%/Claude/{artifact-apps-installed-win32.json,buddy-tokens.json,"
+            "ccd-session-presets.json,claude-code-image-pages.json,"
+            "claude_desktop_config.json,cowork-enabled-cli-ops.json,"
+            "cowork-memory-resets.json,declarative_performance_observer.db,fcache,"
+            "git-worktrees.json,last-good-load.json,last-run-marks.json,"
+            "launch-image-pages.json,lockfile,mark-launch_in_progress,"
+            "mcp-user-tool-toggles.json,plan-usage-history.json,"
+            "ready-for-second-start,remote-file-download-parts.json,"
+            "window-state.json}"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Claude/{artifact-apps-installed-win32.json,buddy-tokens.json,"
+                "ccd-session-presets.json,claude-code-image-pages.json,"
+                "claude_desktop_config.json,cowork-enabled-cli-ops.json,"
+                "cowork-memory-resets.json,declarative_performance_observer.db,fcache,"
+                "git-worktrees.json,last-good-load.json,last-run-marks.json,"
+                "launch-image-pages.json,lockfile,mark-launch_in_progress,"
+                "mcp-user-tool-toggles.json,plan-usage-history.json,"
+                "ready-for-second-start,remote-file-download-parts.json,"
+                "window-state.json}"
+            )
+        },
+        observed_version=_CLAUDE_OBSERVED_VERSION,
+        observed_at=_CLAUDE_OBSERVED_AT,
+        schema_notes=(
+            "Claude desktop app state on Windows: `claude_desktop_config.json` "
+            "(preferences and the Cowork files folder), per-account session presets "
+            "and MCP tool toggles, plan usage samples, a daily token count in "
+            "`buddy-tokens.json`, git worktree bookkeeping, window and launch state, "
+            "a performance database, and the launch markers `lockfile`, "
+            "`mark-launch_in_progress`, and `ready-for-second-start`. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="claude",
+        store_id="claude.desktop_runtime",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern=(
+            "%APPDATA%/Claude/{ChromeNativeHost,claude-code,claude-ssh-remote,"
+            "downloads-under-way,git-shadow,logs,plugin-list,rpm,"
+            "scheduled-task-grants,scratch-workspaces,sentry,spaces-present,"
+            "ssh-cli-cache}/"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Claude/{ChromeNativeHost,claude-code,claude-ssh-remote,"
+                "downloads-under-way,git-shadow,logs,plugin-list,rpm,"
+                "scheduled-task-grants,scratch-workspaces,sentry,spaces-present,"
+                "ssh-cli-cache}/"
+            )
+        },
+        distinguishes_from=("claude.desktop_logs",),
+        observed_version=_CLAUDE_OBSERVED_VERSION,
+        observed_at=_CLAUDE_OBSERVED_AT,
+        schema_notes=(
+            "Claude desktop working folders on Windows: `claude-code/<version>/` "
+            "holds the bundled Claude Code builds, `ChromeNativeHost` the browser "
+            "extension's native-messaging manifest, `ssh-cli-cache` a compressed Linux "
+            "Claude Code build, `claude-ssh-remote` the Linux SSH helper, `logs` the "
+            "older log copy `claude.desktop_logs` names, and "
+            "`sentry` crash reports, beside download, plugin-list, scheduled-task "
+            "grant, and scratch workspace folders. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
 )
+
+# Claude Code keeps `~/.claude` and `~/.claude.json` in the user's home on Windows
+# too, as a walked Windows profile shows.
+_CLAUDE_STORES = with_windows_home_variants(_CLAUDE_STORES, under="${HOME}/.claude")

@@ -13,7 +13,7 @@ version_source = "version_file"
 [observation]
 observed_at = 2026-12-13
 platform = "linux"
-catalog_version = 44
+catalog_version = 46
 generator = "scripts/observe_stores.py"
 
 [[store]]
@@ -131,5 +131,45 @@ id = "cursor-ide.molten"
 path_pattern = "${HOME}/.config/Cursor/molten/molten-search-index.sqlite"
 role = "primary_chat"
 format = "sqlite"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "cursor-ide.desktop_profile"
+path_pattern = "${HOME}/.config/Cursor/{Cache,Code Cache,Crashpad,DawnGraphiteCache,DawnWebGPUCache,GPUCache,IndexedDB,Local Storage,Network,Partitions,Service Worker,Session Storage,Shared Dictionary,WebStorage,blob_storage,DIPS,Local State,Preferences,SharedStorage}"
+role = "cache"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "cursor-ide.workbench_state"
+path_pattern = "${HOME}/.config/Cursor/{Backups,CachedConfigurations,CachedData,CachedExtensionVSIXs,CachedProfilesData,Workspaces,logs,User/History,User/snippets,User/settings.json,User/keybindings.json,languagepacks.json,agent-harness,anysphereVerifiedExtensionBundles,dune-reliability,process-monitor,sentry,cursor-update-pending-events.json}"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "cursor-ide.install_ids"
+path_pattern = "${HOME}/.config/Cursor/{machineid,.updaterId}"
+role = "app_state"
+format = "text"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "cursor-ide.molten_state"
+path_pattern = "${HOME}/.config/Cursor/molten/{compile-cache,logs,media-cache,cloud-recents.json,daemon-workspaces-sync.json,molten-store-index.sqlite,prefs.json,proxy-routes.json,remote-agents.json,run-modes.json,scm-metadata.sqlite,sidebar-state.json,storage-copied-to-cursor-file-origin,synced-settings.json,telemetry-pending.json,vscode-db-import-appearance-backfill.json,vscode-db-import-milestone.json,vscode-db-import-multi-root-regroup.json,vscode-db-import-pending.json,window-session.json,window-state.json,worktree-limits.json}"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "cursor-ide.molten_account"
+path_pattern = "${HOME}/.config/Cursor/molten/{account-plan.json,hosted-account.json,client-instance-id}"
+role = "app_state"
+format = "json_object"
 has_discovery = false
 source_count = 0

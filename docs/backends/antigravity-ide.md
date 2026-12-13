@@ -20,8 +20,10 @@ remote-server build under `~/.antigravity-server/bin/`, the build that last
 wrote these stores. Antigravity 2 names that folder after its version and
 keeps only a `language_server` in it; Antigravity 1 kept a per-commit folder
 whose `product.json` carried the version in `ideVersion`. The Windows app
-installed beside it (Antigravity 2.40.0) keeps its own store tree on the
-Windows side, which agentgrep does not cover.
+installed beside it (Antigravity 2.40.0) keeps its own store tree in the
+Windows profile, and its Electron profile and app state under
+`%APPDATA%/Antigravity`. The catalogue names those Windows locations; they are
+not searched.
 
 Antigravity IDE is documented as its own backend instead of being folded
 into Gemini CLI.

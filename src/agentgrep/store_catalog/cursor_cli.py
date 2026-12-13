@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from agentgrep.store_catalog._common import _CURSOR_CLI_OBSERVED_AT
+from agentgrep.store_catalog._common import _CURSOR_CLI_OBSERVED_AT, with_windows_home_variants
 from agentgrep.stores import (
     DiscoverySpec,
     StoreCoverage,
@@ -405,4 +405,55 @@ _CURSOR_CLI_STORES: tuple[StoreDescriptor, ...] = (
         coverage=StoreCoverage.CATALOG_ONLY,
         search_by_default=False,
     ),
+    StoreDescriptor(
+        agent="cursor-cli",
+        store_id="cursor-cli.user_config",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern="${HOME}/.cursor/{mcp.json,ide_state.json,.gitignore}",
+        observed_version=_CURSOR_CLI_OBSERVED_VERSION,
+        observed_at=_CURSOR_CLI_OBSERVED_AT,
+        schema_notes=(
+            "Files Cursor IDE and the CLI share in `.cursor`: MCP server "
+            "configuration, IDE state, and a `.gitignore`. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="cursor-cli",
+        store_id="cursor-cli.plugins",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="${HOME}/.cursor/plugins/",
+        observed_version=_CURSOR_CLI_OBSERVED_VERSION,
+        observed_at=_CURSOR_CLI_OBSERVED_AT,
+        schema_notes="Installed plugins. Not searched.",
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="cursor-cli",
+        store_id="cursor-cli.ide_profile",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="%USERPROFILE%/.cursor/{agents/,browser-logs/,extensions/,argv.json}",
+        platform_variants={
+            "win32": "%USERPROFILE%/.cursor/{agents/,browser-logs/,extensions/,argv.json}"
+        },
+        observed_version=_CURSOR_CLI_OBSERVED_VERSION,
+        observed_at=_CURSOR_CLI_OBSERVED_AT,
+        schema_notes=(
+            "Cursor IDE's part of `.cursor` on Windows: installed `extensions`, agent "
+            "definitions in `agents`, logs from its browser tool in `browser-logs`, "
+            "and the Electron launch flags and crash reporter's install id in "
+            "`argv.json`. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
 )
+
+# Cursor keeps `~/.cursor` in the user's profile on Windows, where the IDE writes it
+# too; `~/.config/cursor` is the CLI's alone.
+_CURSOR_CLI_STORES = with_windows_home_variants(_CURSOR_CLI_STORES, under="${HOME}/.cursor/")

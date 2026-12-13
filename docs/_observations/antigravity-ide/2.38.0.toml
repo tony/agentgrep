@@ -3,7 +3,6 @@ unclaimed = [
     { path_pattern = "${HOME}/.gemini/antigravity/browserAllowlist.txt", kind = "file" },
     { path_pattern = "${HOME}/.gemini/antigravity/code_tracker", kind = "dir" },
     { path_pattern = "${HOME}/.gemini/antigravity/context_state", kind = "dir" },
-    { path_pattern = "${HOME}/.gemini/antigravity/installation_id", kind = "file" },
 ]
 
 [agent]
@@ -14,7 +13,7 @@ version_source = "version_dir"
 [observation]
 observed_at = 2026-12-13
 platform = "linux"
-catalog_version = 44
+catalog_version = 46
 generator = "scripts/observe_stores.py"
 
 [[store]]
@@ -39,7 +38,7 @@ path_pattern = "${HOME}/.gemini/antigravity/brain/**/*.md"
 role = "plan"
 format = "text"
 has_discovery = true
-source_count = 0
+source_count = 1
 discovers_as = [
     "antigravity-ide.brain",
 ]
@@ -50,7 +49,7 @@ path_pattern = "${HOME}/.gemini/antigravity/brain/<uuid>/task.md.resolved"
 role = "plan"
 format = "text"
 has_discovery = true
-source_count = 0
+source_count = 9
 discovers_as = [
     "antigravity-ide.brain_resolved",
 ]
@@ -61,7 +60,7 @@ path_pattern = "${HOME}/.gemini/antigravity/skills/**/*.md"
 role = "instruction"
 format = "md_frontmatter"
 has_discovery = true
-source_count = 0
+source_count = 52
 discovers_as = [
     "antigravity-ide.skills",
 ]
@@ -159,5 +158,37 @@ id = "antigravity-ide.standalone_oauth"
 path_pattern = "${HOME}/.gemini/jetski-standalone-oauth-token"
 role = "app_state"
 format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.installation_id"
+path_pattern = "${HOME}/.gemini/antigravity/installation_id"
+role = "app_state"
+format = "text"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.desktop_profile"
+path_pattern = "%APPDATA%/Antigravity/{Cache,Code Cache,DawnGraphiteCache,DawnWebGPUCache,GPUCache,GPUPersistentCache,GrShaderCache,Local Storage,Network,Partitions,Session Storage,ShaderCache,Shared Dictionary,blob_storage,DIPS,Local State,Preferences}"
+role = "cache"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.desktop_identity"
+path_pattern = "%APPDATA%/Antigravity/{.updaterId,credential-user-scope}"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.desktop_state"
+path_pattern = "%APPDATA%/Antigravity/{bin,logs,app_storage.json,window_state.json,wsl_state.json,declarative_performance_observer.db}"
+role = "app_state"
+format = "json_object"
 has_discovery = false
 source_count = 0

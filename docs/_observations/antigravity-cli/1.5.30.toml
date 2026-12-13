@@ -3,7 +3,6 @@ unclaimed = [
     { path_pattern = "${HOME}/.gemini/antigravity-cli/bin", kind = "dir" },
     { path_pattern = "${HOME}/.gemini/antigravity-cli/builtin", kind = "dir" },
     { path_pattern = "${HOME}/.gemini/antigravity-cli/cli.log", kind = "file" },
-    { path_pattern = "${HOME}/.gemini/antigravity-cli/conversation_summaries.db", kind = "file" },
     { path_pattern = "${HOME}/.gemini/antigravity-cli/crashes", kind = "dir" },
     { path_pattern = "${HOME}/.gemini/antigravity-cli/installation_id", kind = "file" },
     { path_pattern = "${HOME}/.gemini/antigravity-cli/jetski_state.pbtxt", kind = "file" },
@@ -13,8 +12,6 @@ unclaimed = [
     { path_pattern = "${HOME}/.gemini/antigravity-cli/scratch", kind = "dir" },
     { path_pattern = "${HOME}/.gemini/antigravity-cli/settings.json", kind = "file" },
     { path_pattern = "${HOME}/.gemini/antigravity-cli/updater", kind = "dir" },
-    { path_pattern = "${HOME}/.gemini/config/.migrated", kind = "file" },
-    { path_pattern = "${HOME}/.gemini/config/projects", kind = "dir" },
 ]
 
 [agent]
@@ -25,7 +22,7 @@ version_source = "cli"
 [observation]
 observed_at = 2026-12-13
 platform = "linux"
-catalog_version = 44
+catalog_version = 46
 generator = "scripts/observe_stores.py"
 
 [[store]]
@@ -62,9 +59,51 @@ path_pattern = "${HOME}/.gemini/antigravity-cli/conversations/<conversation_uuid
 role = "primary_chat"
 format = "sqlite"
 has_discovery = true
-source_count = 0
+source_count = 525
 discovers_as = [
     "antigravity-cli.conversations",
+]
+
+[store.tables]
+battle_mode_infos = [
+    "idx",
+    "data",
+]
+executor_metadata = [
+    "idx",
+    "data",
+]
+gen_metadata = [
+    "idx",
+    "data",
+    "size",
+]
+parent_references = [
+    "idx",
+    "data",
+]
+steps = [
+    "idx",
+    "step_type",
+    "status",
+    "has_subtrajectory",
+    "metadata",
+    "error_details",
+    "permissions",
+    "task_details",
+    "render_info",
+    "step_payload",
+    "step_format",
+]
+trajectory_meta = [
+    "trajectory_id",
+    "cascade_id",
+    "trajectory_type",
+    "source",
+]
+trajectory_metadata_blob = [
+    "id",
+    "data",
 ]
 
 [[store]]
@@ -73,9 +112,72 @@ path_pattern = "${HOME}/.gemini/antigravity-cli/brain/<conversation_uuid>/.syste
 role = "supplementary_chat"
 format = "jsonl"
 has_discovery = true
-source_count = 0
+source_count = 521
 discovers_as = [
     "antigravity-cli.transcript",
+]
+discriminator = "type"
+records_sampled = 4974
+
+[store.record_keys]
+CHECKPOINT = [
+    "cache_read_tokens",
+    "content",
+    "created_at",
+    "input_tokens",
+    "output_tokens",
+    "source",
+    "status",
+    "step_index",
+    "type",
+]
+ERROR_MESSAGE = [
+    "content",
+    "created_at",
+    "error",
+    "source",
+    "status",
+    "step_index",
+    "type",
+]
+GENERIC = [
+    "content",
+    "created_at",
+    "error",
+    "source",
+    "status",
+    "step_index",
+    "type",
+]
+PLANNER_RESPONSE = [
+    "cache_read_tokens",
+    "content",
+    "created_at",
+    "input_tokens",
+    "model",
+    "output_tokens",
+    "source",
+    "status",
+    "step_index",
+    "thinking",
+    "tool_calls",
+    "type",
+]
+SYSTEM_MESSAGE = [
+    "content",
+    "created_at",
+    "source",
+    "status",
+    "step_index",
+    "type",
+]
+USER_INPUT = [
+    "content",
+    "created_at",
+    "source",
+    "status",
+    "step_index",
+    "type",
 ]
 
 [[store]]
@@ -92,7 +194,7 @@ path_pattern = "${HOME}/.gemini/antigravity-cli/brain/**/*.md"
 role = "plan"
 format = "text"
 has_discovery = true
-source_count = 0
+source_count = 665
 discovers_as = [
     "antigravity-cli.brain",
 ]
@@ -214,5 +316,21 @@ id = "antigravity-cli.sidecar_sdk"
 path_pattern = "${HOME}/.gemini/config/{node_modules,sidecars}/"
 role = "source_tree"
 format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.conversation_summaries"
+path_pattern = "${HOME}/.gemini/antigravity-cli/conversation_summaries.db"
+role = "supplementary_chat"
+format = "sqlite"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.projects"
+path_pattern = "${HOME}/.gemini/config/{projects/<id>.json,.migrated}"
+role = "app_state"
+format = "json_object"
 has_discovery = false
 source_count = 0

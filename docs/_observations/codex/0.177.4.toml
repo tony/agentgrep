@@ -1,9 +1,7 @@
 manifest_version = 1
 unclaimed = [
-    { path_pattern = "${HOME}/.codex/.sandbox_migration", kind = "file" },
     { path_pattern = "${HOME}/.codex/AGENTS.md", kind = "file" },
     { path_pattern = "${HOME}/.codex/mcp-oauth-locks", kind = "dir" },
-    { path_pattern = "${HOME}/.codex/thread-writer-locks", kind = "dir" },
 ]
 
 [agent]
@@ -14,12 +12,12 @@ version_source = "cli"
 [observation]
 observed_at = 2026-12-13
 platform = "linux"
-catalog_version = 44
+catalog_version = 46
 generator = "scripts/observe_stores.py"
 
 [[store]]
 id = "codex.history"
-path_pattern = "${CODEX_HOME or ${HOME}/.codex}/history.jsonl"
+path_pattern = "${CODEX_HOME or ${HOME}/.codex}/history.{jsonl,json}"
 role = "prompt_history"
 format = "jsonl"
 has_discovery = true
@@ -44,12 +42,12 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/sessions/YYYY/MM/DD/rollout-YYYY
 role = "primary_chat"
 format = "jsonl"
 has_discovery = true
-source_count = 242
+source_count = 255
 discovers_as = [
     "codex.sessions",
 ]
 discriminator = "type"
-records_sampled = 4335
+records_sampled = 6643
 
 [store.record_keys]
 "*" = [
@@ -122,9 +120,17 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/session_index.jsonl"
 role = "app_state"
 format = "jsonl"
 has_discovery = true
-source_count = 0
+source_count = 2
 discovers_as = [
     "codex.session_index",
+]
+records_sampled = 403
+
+[store.record_keys]
+"*" = [
+    "id",
+    "thread_name",
+    "updated_at",
 ]
 
 [[store]]
@@ -133,9 +139,165 @@ path_pattern = "${CODEX_SQLITE_HOME or ${CODEX_HOME or ${HOME}/.codex}}/state_5.
 role = "app_state"
 format = "sqlite"
 has_discovery = true
-source_count = 0
+source_count = 2
 discovers_as = [
     "codex.state_db",
+]
+
+[store.tables]
+_sqlx_migrations = [
+    "version",
+    "description",
+    "installed_on",
+    "success",
+    "checksum",
+    "execution_time",
+]
+backfill_state = [
+    "id",
+    "status",
+    "last_watermark",
+    "last_success_at",
+    "updated_at",
+]
+external_agent_config_imports = [
+    "import_id",
+    "completed_at_ms",
+    "successes",
+    "failures",
+    "provider_id",
+]
+guardian_review_feedback = [
+    "id",
+    "thread_id",
+    "record",
+]
+project_idempotency_keys = [
+    "key",
+    "project_id",
+    "created_at_ms",
+]
+project_roots = [
+    "project_id",
+    "position",
+    "path",
+]
+projects = [
+    "id",
+    "name",
+    "metadata",
+    "position",
+    "created_at_ms",
+    "updated_at_ms",
+]
+remote_control_enrollments = [
+    "websocket_url",
+    "account_id",
+    "app_server_client_name",
+    "server_id",
+    "environment_id",
+    "server_name",
+    "updated_at",
+    "remote_control_enabled",
+]
+rollout_migration_skipped_rollouts = [
+    "migration_id",
+    "rollout_path",
+    "rollout_size_bytes",
+    "rollout_modified_at_ns",
+    "skip_reason",
+    "skipped_at",
+]
+rollout_migration_state = [
+    "migration_id",
+    "last_checked_thread_created_at",
+    "last_checked_thread_id",
+    "updated_at",
+]
+session_model_ids = [
+    "session_id",
+    "kind",
+    "external_key",
+    "ordinal",
+    "initial_state",
+]
+thread_attachments = [
+    "id",
+    "thread_id",
+    "attachment_type",
+    "identity_key",
+    "payload",
+    "created_at",
+]
+thread_dynamic_tools = [
+    "thread_id",
+    "position",
+    "name",
+    "description",
+    "input_schema",
+    "defer_loading",
+    "namespace",
+]
+thread_read_receipts = [
+    "thread_id",
+    "first_unread_turn",
+    "revision",
+    "last_published_turn",
+]
+thread_sections = [
+    "id",
+    "name",
+    "appearance",
+]
+thread_spawn_edges = [
+    "parent_thread_id",
+    "child_thread_id",
+    "status",
+]
+threads = [
+    "id",
+    "rollout_path",
+    "created_at",
+    "updated_at",
+    "source",
+    "model_provider",
+    "cwd",
+    "title",
+    "sandbox_policy",
+    "approval_mode",
+    "tokens_used",
+    "has_user_event",
+    "archived",
+    "archived_at",
+    "git_sha",
+    "git_branch",
+    "git_origin_url",
+    "cli_version",
+    "first_user_message",
+    "agent_nickname",
+    "agent_role",
+    "memory_mode",
+    "model",
+    "reasoning_effort",
+    "agent_path",
+    "created_at_ms",
+    "updated_at_ms",
+    "thread_source",
+    "preview",
+    "recency_at",
+    "recency_at_ms",
+    "history_mode",
+    "name",
+    "is_pinned",
+    "thread_section_id",
+    "section_position",
+    "section_entered_at_ms",
+    "project_id",
+    "originator",
+    "daybreak_enabled",
+    "creator_user_id",
+    "creator_account_id",
+    "attached_thread_parent_id",
 ]
 
 [[store]]
@@ -144,9 +306,33 @@ path_pattern = "${CODEX_SQLITE_HOME or ${CODEX_HOME or ${HOME}/.codex}}/logs_2.s
 role = "app_state"
 format = "sqlite"
 has_discovery = true
-source_count = 0
+source_count = 2
 discovers_as = [
     "codex.logs_db",
+]
+
+[store.tables]
+_sqlx_migrations = [
+    "version",
+    "description",
+    "installed_on",
+    "success",
+    "checksum",
+    "execution_time",
+]
+logs = [
+    "id",
+    "ts",
+    "ts_nanos",
+    "level",
+    "target",
+    "feedback_log_body",
+    "module_path",
+    "file",
+    "line",
+    "thread_id",
+    "process_uuid",
+    "estimated_bytes",
 ]
 
 [[store]]
@@ -155,9 +341,50 @@ path_pattern = "${CODEX_SQLITE_HOME or ${CODEX_HOME or ${HOME}/.codex}}/memories
 role = "persistent_memory"
 format = "sqlite"
 has_discovery = true
-source_count = 0
+source_count = 2
 discovers_as = [
     "codex.memories_db",
+]
+
+[store.tables]
+_sqlx_migrations = [
+    "version",
+    "description",
+    "installed_on",
+    "success",
+    "checksum",
+    "execution_time",
+]
+consolidation_progress = [
+    "singleton",
+    "max_thread_count",
+]
+jobs = [
+    "kind",
+    "job_key",
+    "status",
+    "worker_id",
+    "ownership_token",
+    "started_at",
+    "finished_at",
+    "lease_until",
+    "retry_at",
+    "retry_remaining",
+    "last_error",
+    "input_watermark",
+    "last_success_watermark",
+]
+stage1_outputs = [
+    "thread_id",
+    "source_updated_at",
+    "raw_memory",
+    "rollout_summary",
+    "rollout_slug",
+    "generated_at",
+    "usage_count",
+    "last_usage",
+    "selected_for_phase2",
+    "selected_for_phase2_source_updated_at",
 ]
 
 [[store]]
@@ -182,7 +409,7 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/attachments/<attachment_uuid>/<f
 role = "supplementary_chat"
 format = "text"
 has_discovery = true
-source_count = 0
+source_count = 188
 discovers_as = [
     "codex.attachments",
 ]
@@ -201,9 +428,33 @@ path_pattern = "${CODEX_SQLITE_HOME or ${CODEX_HOME or ${HOME}/.codex}}/goals_1.
 role = "plan"
 format = "sqlite"
 has_discovery = true
-source_count = 0
+source_count = 2
 discovers_as = [
     "codex.goals_db",
+]
+
+[store.tables]
+_sqlx_migrations = [
+    "version",
+    "description",
+    "installed_on",
+    "success",
+    "checksum",
+    "execution_time",
+]
+thread_goal_continuation_deferrals = [
+    "thread_id",
+]
+thread_goals = [
+    "thread_id",
+    "goal_id",
+    "objective",
+    "status",
+    "token_budget",
+    "tokens_used",
+    "time_used_seconds",
+    "created_at_ms",
+    "updated_at_ms",
 ]
 
 [[store]]
@@ -212,9 +463,15 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/external_agent_session_imports.j
 role = "app_state"
 format = "json_object"
 has_discovery = true
-source_count = 0
+source_count = 1
 discovers_as = [
     "codex.external_agent_imports",
+]
+records_sampled = 1
+
+[store.record_keys]
+"*" = [
+    "records",
 ]
 
 [[store]]
@@ -223,7 +480,7 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/instructions.md"
 role = "instruction"
 format = "text"
 has_discovery = true
-source_count = 0
+source_count = 1
 discovers_as = [
     "codex.instructions",
 ]
@@ -234,7 +491,7 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/memories/"
 role = "persistent_memory"
 format = "md_frontmatter"
 has_discovery = true
-source_count = 0
+source_count = 111
 discovers_as = [
     "codex.memories",
 ]
@@ -256,7 +513,7 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/{config.toml,*.toml}"
 role = "app_state"
 format = "text"
 has_discovery = true
-source_count = 0
+source_count = 2
 discovers_as = [
     "codex.config",
 ]
@@ -267,7 +524,7 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/{config.toml.bak*,config.toml.ba
 role = "app_state"
 format = "text"
 has_discovery = true
-source_count = 0
+source_count = 24
 discovers_as = [
     "codex.config_backups",
 ]
@@ -310,9 +567,15 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/update-check.json"
 role = "app_state"
 format = "json_object"
 has_discovery = true
-source_count = 0
+source_count = 1
 discovers_as = [
     "codex.update_check",
+]
+records_sampled = 1
+
+[store.record_keys]
+"*" = [
+    "lastUpdateCheck",
 ]
 
 [[store]]
@@ -321,9 +584,17 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/version.json"
 role = "app_state"
 format = "json_object"
 has_discovery = true
-source_count = 0
+source_count = 1
 discovers_as = [
     "codex.version_file",
+]
+records_sampled = 1
+
+[store.record_keys]
+"*" = [
+    "dismissed_version",
+    "last_checked_at",
+    "latest_version",
 ]
 
 [[store]]
@@ -332,7 +603,7 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/.personality_migration"
 role = "app_state"
 format = "text"
 has_discovery = true
-source_count = 0
+source_count = 1
 discovers_as = [
     "codex.personality_migration",
 ]
@@ -343,9 +614,19 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/models_cache.json"
 role = "cache"
 format = "json_object"
 has_discovery = true
-source_count = 0
+source_count = 2
 discovers_as = [
     "codex.model_cache",
+]
+records_sampled = 2
+
+[store.record_keys]
+"*" = [
+    "client_version",
+    "etag",
+    "fetched_at",
+    "identity",
+    "models",
 ]
 
 [[store]]
@@ -354,9 +635,15 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/internal_storage.json"
 role = "app_state"
 format = "json_object"
 has_discovery = true
-source_count = 0
+source_count = 1
 discovers_as = [
     "codex.internal_storage",
+]
+records_sampled = 1
+
+[store.record_keys]
+"*" = [
+    "gpt_5_codex_model_prompt_seen",
 ]
 
 [[store]]
@@ -365,7 +652,7 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/plugins/"
 role = "instruction"
 format = "opaque"
 has_discovery = true
-source_count = 0
+source_count = 2029
 discovers_as = [
     "codex.plugins",
 ]
@@ -376,9 +663,19 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/plugins/**/marketplace.json"
 role = "app_state"
 format = "json_object"
 has_discovery = true
-source_count = 0
+source_count = 17
 discovers_as = [
     "codex.plugin_marketplace",
+]
+records_sampled = 17
+
+[store.record_keys]
+"*" = [
+    "description",
+    "interface",
+    "name",
+    "owner",
+    "plugins",
 ]
 
 [[store]]
@@ -387,7 +684,7 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/skills/"
 role = "instruction"
 format = "text"
 has_discovery = true
-source_count = 0
+source_count = 708
 discovers_as = [
     "codex.skills",
 ]
@@ -398,7 +695,7 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/rules/"
 role = "instruction"
 format = "text"
 has_discovery = true
-source_count = 0
+source_count = 1
 discovers_as = [
     "codex.rules",
 ]
@@ -477,7 +774,7 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/log/"
 role = "app_state"
 format = "text"
 has_discovery = true
-source_count = 0
+source_count = 1
 discovers_as = [
     "codex.log_files",
 ]
@@ -488,9 +785,25 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/process_manager/"
 role = "app_state"
 format = "json_object"
 has_discovery = true
-source_count = 0
+source_count = 1
 discovers_as = [
     "codex.process_manager",
+]
+records_sampled = 37
+
+[store.record_keys]
+"*" = [
+    "chatTitle",
+    "command",
+    "conversationId",
+    "cwd",
+    "id",
+    "itemId",
+    "osPid",
+    "processId",
+    "startedAtMs",
+    "turnId",
+    "updatedAtMs",
 ]
 
 [[store]]
@@ -499,7 +812,7 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/shell_snapshots/"
 role = "app_state"
 format = "opaque"
 has_discovery = true
-source_count = 0
+source_count = 4
 discovers_as = [
     "codex.shell_snapshots",
 ]
@@ -629,5 +942,53 @@ id = "codex.credentials"
 path_pattern = "${CODEX_HOME or ${HOME}/.codex}/.credentials.json"
 role = "app_state"
 format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "codex.desktop_state"
+path_pattern = "${CODEX_HOME or %USERPROFILE%/.codex}/{.codex-global-state.json,.codex-global-state.sqlite,.codex-provisioning-<id>.guard}"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "codex.sandbox_state"
+path_pattern = "${CODEX_HOME or ${HOME}/.codex}/{.sandbox/,.sandbox_migration,cap_sid}"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "codex.sandbox_secrets"
+path_pattern = "${CODEX_HOME or %USERPROFILE%/.codex}/.sandbox-secrets/"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "codex.app_runtime"
+path_pattern = "${CODEX_HOME or ${HOME}/.codex}/{ambient-suggestions,computer-use,node_repl,pets,thread-writer-locks,vendor_imports}/"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "codex.store_package"
+path_pattern = "%LOCALAPPDATA%/Packages/OpenAI.Codex_2p2nqsd0c76g0/{AC,AppData,LocalState,RoamingState,Settings,SystemAppData,TempState,LocalCache/Local,LocalCache/LocalLow,LocalCache/Roaming/Microsoft,LocalCache/codex-windows-runtime-framework-<id>,LocalCache/primary-download}/"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "codex.desktop_web_profile"
+path_pattern = "%LOCALAPPDATA%/Packages/OpenAI.Codex_2p2nqsd0c76g0/LocalCache/Roaming/Codex/web/"
+role = "cache"
+format = "opaque"
 has_discovery = false
 source_count = 0

@@ -1,8 +1,5 @@
 manifest_version = 1
 unclaimed = [
-    { path_pattern = "${HOME}/.gemini/antigravity", kind = "dir" },
-    { path_pattern = "${HOME}/.gemini/antigravity-cli", kind = "dir" },
-    { path_pattern = "${HOME}/.gemini/config", kind = "dir" },
     { path_pattern = "${HOME}/.gemini/google_account_id", kind = "file" },
     { path_pattern = "${HOME}/.gemini/google_accounts.json", kind = "file" },
     { path_pattern = "${HOME}/.gemini/installation_id", kind = "file" },
@@ -21,7 +18,7 @@ version_source = "cli"
 [observation]
 observed_at = 2026-12-13
 platform = "linux"
-catalog_version = 43
+catalog_version = 46
 generator = "scripts/observe_stores.py"
 
 [[store]]
@@ -170,7 +167,7 @@ path_pattern = "${GEMINI_CLI_HOME or ${HOME}/.gemini}/GEMINI.md"
 role = "persistent_memory"
 format = "text"
 has_discovery = true
-source_count = 0
+source_count = 1
 discovers_as = [
     "gemini.memory",
 ]
@@ -181,7 +178,7 @@ path_pattern = "${GEMINI_CLI_HOME or ${HOME}/.gemini}/tmp/<project_hash>/tool-ou
 role = "app_state"
 format = "text"
 has_discovery = true
-source_count = 0
+source_count = 414
 discovers_as = [
     "gemini.tool_outputs",
 ]

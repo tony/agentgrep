@@ -243,7 +243,7 @@ AGENT_PROBES: tuple[AgentProbe, ...] = (
         "grok",
         ("grok", "--version"),
         (".grok",),
-        windows_homes=("%USERPROFILE%/.grok", "%APPDATA%/Grok Bot"),
+        windows_homes=("%USERPROFILE%/.grok", "%USERPROFILE%/.grokbot", "%APPDATA%/Grok Bot"),
         version_file=".grok/version.json",
     ),
     AgentProbe("pi", ("pi", "--version"), (".pi",), windows_homes=("%USERPROFILE%/.pi",)),
@@ -253,7 +253,10 @@ AGENT_PROBES: tuple[AgentProbe, ...] = (
         (".local/share/opencode", ".config/opencode", ".local/state/opencode"),
     ),
     AgentProbe(
-        "vscode", ("code", "--version"), (".config/Code",), windows_homes=("%APPDATA%/Code",)
+        "vscode",
+        ("code", "--version"),
+        (".config/Code",),
+        windows_homes=("%APPDATA%/Code", "%USERPROFILE%/.vscode", "%USERPROFILE%/.vscode-shared"),
     ),
     AgentProbe(
         "windsurf",

@@ -678,6 +678,94 @@ _GROK_STORES: tuple[StoreDescriptor, ...] = (
         coverage=StoreCoverage.CATALOG_ONLY,
         search_by_default=False,
     ),
+    StoreDescriptor(
+        agent="grok",
+        store_id="grok.desktop_profile",
+        role=StoreRole.CACHE,
+        format=StoreFormat.OPAQUE,
+        path_pattern=(
+            "%APPDATA%/Grok Bot/{Cache,Code Cache,Crashpad,DawnGraphiteCache,"
+            "DawnWebGPUCache,GPUCache,Local Storage,Network,Partitions,"
+            "Session Storage,Shared Dictionary,blob_storage,DIPS,Local State,"
+            "Preferences}"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Grok Bot/{Cache,Code Cache,Crashpad,DawnGraphiteCache,"
+                "DawnWebGPUCache,GPUCache,Local Storage,Network,Partitions,"
+                "Session Storage,Shared Dictionary,blob_storage,DIPS,Local State,"
+                "Preferences}"
+            )
+        },
+        observed_version=_GROK_OBSERVED_VERSION,
+        observed_at=_GROK_OBSERVED_AT,
+        schema_notes=(
+            "The Grok Bot desktop app on Windows. Electron's Chromium profile: caches "
+            "(`Cache`, `Code Cache`, `GPUCache`, and the Dawn and shader caches), "
+            "`Local Storage`, `Session Storage`, `Network` (cookies), `Local State`, "
+            "and `Preferences`. Cookies and web storage can hold sign-in tokens, so "
+            "it is documented and never enumerated."
+        ),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="grok",
+        store_id="grok.desktop_secrets",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern="%APPDATA%/Grok Bot/sand-secrets.json",
+        platform_variants={"win32": "%APPDATA%/Grok Bot/sand-secrets.json"},
+        observed_version=_GROK_OBSERVED_VERSION,
+        observed_at=_GROK_OBSERVED_AT,
+        schema_notes=("The Grok Bot desktop app's secrets file. Documented but never enumerated."),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="grok",
+        store_id="grok.desktop_state",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern=(
+            "%APPDATA%/Grok Bot/{sand-client-persistence,sentry,"
+            "desktop-structured-log-spill.v1.json,sand-statsig-bootstrap.json,"
+            "window-state.json}"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Grok Bot/{sand-client-persistence,sentry,"
+                "desktop-structured-log-spill.v1.json,sand-statsig-bootstrap.json,"
+                "window-state.json}"
+            )
+        },
+        observed_version=_GROK_OBSERVED_VERSION,
+        observed_at=_GROK_OBSERVED_AT,
+        schema_notes=(
+            "The Grok Bot desktop app's state on Windows: a client persistence folder "
+            "holding one opaque blob, crash reports, a structured-log spill file, a "
+            "feature-flag bootstrap, and window state. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="grok",
+        store_id="grok.bot_settings",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern="%USERPROFILE%/.grokbot/{settings.json,.grokbot-data-root-v1}",
+        platform_variants={"win32": "%USERPROFILE%/.grokbot/{settings.json,.grokbot-data-root-v1}"},
+        observed_version=_GROK_OBSERVED_VERSION,
+        observed_at=_GROK_OBSERVED_AT,
+        schema_notes=(
+            "The Grok Bot desktop app's settings in the Windows profile: MCP servers, "
+            "per-server custom instructions and disabled tools, update, tunnel, and "
+            "WebAuthn proxy switches, and a `.grokbot-data-root-v1` marker. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
 )
 
 # Grok resolves `GROK_HOME` or `~/.grok` from the user's home on every platform:

@@ -34,7 +34,7 @@ version_source = "cli"
 [observation]
 observed_at = 2026-12-13
 platform = "linux"
-catalog_version = 44
+catalog_version = 46
 generator = "scripts/observe_stores.py"
 
 [[store]]
@@ -209,7 +209,7 @@ path_pattern = "${GROK_HOME or ${HOME}/.grok}/memory/**/MEMORY.md"
 role = "persistent_memory"
 format = "md_frontmatter"
 has_discovery = true
-source_count = 0
+source_count = 2
 discovers_as = [
     "grok.memory",
 ]
@@ -244,7 +244,7 @@ path_pattern = "${GROK_HOME or ${HOME}/.grok}/sessions/<url_encoded_project>/<se
 role = "plan"
 format = "md_frontmatter"
 has_discovery = true
-source_count = 0
+source_count = 15
 discovers_as = [
     "grok.plans",
 ]
@@ -335,7 +335,7 @@ path_pattern = "${GROK_HOME or ${HOME}/.grok}/memory-v2/**/*.md"
 role = "persistent_memory"
 format = "md_frontmatter"
 has_discovery = true
-source_count = 0
+source_count = 145
 discovers_as = [
     "grok.memory_v2",
 ]
@@ -409,5 +409,37 @@ id = "grok.process_records"
 path_pattern = "${GROK_HOME or ${HOME}/.grok}/process-records/"
 role = "app_state"
 format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "grok.desktop_profile"
+path_pattern = "%APPDATA%/Grok Bot/{Cache,Code Cache,Crashpad,DawnGraphiteCache,DawnWebGPUCache,GPUCache,Local Storage,Network,Partitions,Session Storage,Shared Dictionary,blob_storage,DIPS,Local State,Preferences}"
+role = "cache"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "grok.desktop_secrets"
+path_pattern = "%APPDATA%/Grok Bot/sand-secrets.json"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "grok.desktop_state"
+path_pattern = "%APPDATA%/Grok Bot/{sand-client-persistence,sentry,desktop-structured-log-spill.v1.json,sand-statsig-bootstrap.json,window-state.json}"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "grok.bot_settings"
+path_pattern = "%USERPROFILE%/.grokbot/{settings.json,.grokbot-data-root-v1}"
+role = "app_state"
+format = "json_object"
 has_discovery = false
 source_count = 0

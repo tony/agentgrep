@@ -62,11 +62,14 @@ root (Claude respects `CLAUDE_CONFIG_DIR`; Codex respects
 `GEMINI_CLI_HOME`). `platform_variants` records where the same store lives
 on another platform, keyed `"darwin"` or `"win32"`; Windows paths use
 `%USERPROFILE%`, `%APPDATA%`, and `%LOCALAPPDATA%`. For agents that resolve
-their directory from the user's home on Windows as on Linux (Gemini CLI, Grok,
-Pi, OpenCode, Antigravity CLI), `with_windows_home_variants` derives the
-`win32` path by putting `%USERPROFILE%` in place of `${HOME}`. On WSL,
-discovery reaches those `win32` locations through the Windows users mount, as
-described in {doc}`/backends/windows`.
+their directory from the user's home on Windows as on Linux (Claude Code,
+Codex, Cursor CLI, Gemini CLI, Antigravity CLI and IDE, Grok, Pi, OpenCode, and
+Windsurf), `with_windows_home_variants` derives the `win32` path by putting
+`%USERPROFILE%` in place of `${HOME}`; its `under` argument keeps it to the
+one home directory that moves with the agent. On WSL, discovery reads the
+Windows-side Claude Code, Codex, Cursor, VS Code, and ChatGPT stores through
+the Windows users mount, as described in {doc}`/backends/windows`; for the
+other agents the `win32` path is documentation.
 
 `format` names the on-disk encoding. {attr}`~agentgrep.stores.StoreFormat.LEVELDB`
 marks Chromium web storage (ChatGPT desktop's Local Storage), which agentgrep
@@ -130,7 +133,10 @@ carries a sqlite-vec `chunks_vec` table alongside `chunks_fts`; the
 Codeium and Windsurf trees carry an `embedding_database.sqlite` with
 `embeddings`, `snippets`, and `code_context_items`. These index the
 user's *source code*, not their prompts, so they are a privacy surface
-worth naming even though agentgrep has no reason to read them.
+worth naming even though agentgrep has no reason to read them. The
+catalogue names two: `grok.memory` describes Grok's index, and
+`windsurf.app_state` covers Windsurf's database inside its opaque
+`database/` folder.
 
 **Checkpoints, snapshots, and rewind state.** Several agents keep the
 file state needed to undo their own edits: Gemini's shadow-git roots
@@ -139,8 +145,11 @@ bare repositories under `snapshots/`. There is no snapshot role, so the
 few rows that do cover this land under `source_tree` or `cache`.
 
 **Telemetry.** Usage counters and analytics payloads — `statsig/`
-directories, Grok's `memtrace/`, per-agent analytics JSON. No row names
-them, except `claude.telemetry` for Claude Code's `telemetry/`.
+directories, Grok's `memtrace/`, per-agent analytics JSON. No row is
+given to them alone, except `claude.telemetry` for Claude Code's
+`telemetry/`; Cursor IDE's `molten/telemetry-pending.json` and Grok Bot's
+`sand-statsig-bootstrap.json` are single names in `cursor-ide.molten_state`
+and `grok.desktop_state`.
 
 ## Version detection strategies
 
@@ -593,6 +602,9 @@ or `%LOCALAPPDATA%` form. Rows that discover under one runtime store, as Claude
 Code and Cowork transcripts do, split its sources by their own path patterns.
 A source none of them names is counted in each sharing row's
 `unattributed_sources`, and `check` reports a change in that count.
+Manifests observed before 2026-12-13 counted every opt-in store as 0 sources,
+so an opt-in row whose count rises from 0 in a later manifest reflects the
+observer, not the agent.
 
 ## Adding or updating a store
 

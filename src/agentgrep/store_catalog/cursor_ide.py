@@ -242,4 +242,157 @@ _CURSOR_IDE_STORES: tuple[StoreDescriptor, ...] = (
         coverage=StoreCoverage.CATALOG_ONLY,
         search_by_default=False,
     ),
+    StoreDescriptor(
+        agent="cursor-ide",
+        store_id="cursor-ide.desktop_profile",
+        role=StoreRole.CACHE,
+        format=StoreFormat.OPAQUE,
+        path_pattern=(
+            "${HOME}/.config/Cursor/{Cache,Code Cache,Crashpad,DawnGraphiteCache,"
+            "DawnWebGPUCache,GPUCache,IndexedDB,Local Storage,Network,Partitions,"
+            "Service Worker,Session Storage,Shared Dictionary,WebStorage,"
+            "blob_storage,DIPS,Local State,Preferences,SharedStorage}"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Cursor/{Cache,Code Cache,Crashpad,DawnGraphiteCache,"
+                "DawnWebGPUCache,GPUCache,IndexedDB,Local Storage,Network,Partitions,"
+                "Service Worker,Session Storage,Shared Dictionary,WebStorage,"
+                "blob_storage,DIPS,Local State,Preferences,SharedStorage}"
+            )
+        },
+        observed_version=_CURSOR_IDE_OBSERVED_VERSION,
+        observed_at=_CURSOR_IDE_OBSERVED_AT,
+        schema_notes=(
+            "Cursor IDE's desktop app. Electron's Chromium profile: caches (`Cache`, "
+            "`Code Cache`, `GPUCache`, and the Dawn and shader caches), `Local "
+            "Storage`, `Session Storage`, `Network` (cookies), `Local State`, and "
+            "`Preferences`. Cookies and web storage can hold sign-in tokens, so it is "
+            "documented and never enumerated."
+        ),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="cursor-ide",
+        store_id="cursor-ide.workbench_state",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern=(
+            "${HOME}/.config/Cursor/{Backups,CachedConfigurations,CachedData,"
+            "CachedExtensionVSIXs,CachedProfilesData,Workspaces,logs,User/History,"
+            "User/snippets,User/settings.json,User/keybindings.json,"
+            "languagepacks.json,agent-harness,anysphereVerifiedExtensionBundles,"
+            "dune-reliability,process-monitor,sentry,"
+            "cursor-update-pending-events.json}"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Cursor/{Backups,CachedConfigurations,CachedData,"
+                "CachedExtensionVSIXs,CachedProfilesData,Workspaces,logs,User/History,"
+                "User/snippets,User/settings.json,User/keybindings.json,"
+                "languagepacks.json,agent-harness,anysphereVerifiedExtensionBundles,"
+                "dune-reliability,process-monitor,sentry,"
+                "cursor-update-pending-events.json}"
+            )
+        },
+        observed_version=_CURSOR_IDE_OBSERVED_VERSION,
+        observed_at=_CURSOR_IDE_OBSERVED_AT,
+        schema_notes=(
+            "The editor's own state, as VS Code keeps it: unsaved-file backups, "
+            "cached configurations, extension packages and profile data, workspaces, "
+            "logs, snippets, user settings and key bindings, and `User/History`, the "
+            "editor's local history of file edits rather than chat. Cursor adds "
+            "agent-harness, verified extension bundle, reliability, process-monitor, "
+            "crash report, and update-event files. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="cursor-ide",
+        store_id="cursor-ide.install_ids",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.TEXT,
+        path_pattern="${HOME}/.config/Cursor/{machineid,.updaterId}",
+        platform_variants={"win32": "%APPDATA%/Cursor/{machineid,.updaterId}"},
+        observed_version=_CURSOR_IDE_OBSERVED_VERSION,
+        observed_at=_CURSOR_IDE_OBSERVED_AT,
+        schema_notes=(
+            "Per-install identifiers: `machineid` and the updater's `.updaterId`. "
+            "Documented but never enumerated."
+        ),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="cursor-ide",
+        store_id="cursor-ide.molten_state",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern=(
+            "${HOME}/.config/Cursor/molten/{compile-cache,logs,media-cache,"
+            "cloud-recents.json,daemon-workspaces-sync.json,"
+            "molten-store-index.sqlite,prefs.json,proxy-routes.json,"
+            "remote-agents.json,run-modes.json,scm-metadata.sqlite,"
+            "sidebar-state.json,storage-copied-to-cursor-file-origin,"
+            "synced-settings.json,telemetry-pending.json,"
+            "vscode-db-import-appearance-backfill.json,"
+            "vscode-db-import-milestone.json,"
+            "vscode-db-import-multi-root-regroup.json,vscode-db-import-pending.json,"
+            "window-session.json,window-state.json,worktree-limits.json}"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Cursor/molten/{compile-cache,logs,media-cache,"
+                "cloud-recents.json,daemon-workspaces-sync.json,"
+                "molten-store-index.sqlite,prefs.json,proxy-routes.json,"
+                "remote-agents.json,run-modes.json,scm-metadata.sqlite,"
+                "sidebar-state.json,storage-copied-to-cursor-file-origin,"
+                "synced-settings.json,telemetry-pending.json,"
+                "vscode-db-import-appearance-backfill.json,"
+                "vscode-db-import-milestone.json,"
+                "vscode-db-import-multi-root-regroup.json,vscode-db-import-pending.json,"
+                "window-session.json,window-state.json,worktree-limits.json}"
+            )
+        },
+        distinguishes_from=("cursor-ide.molten",),
+        observed_version=_CURSOR_IDE_OBSERVED_VERSION,
+        observed_at=_CURSOR_IDE_OBSERVED_AT,
+        schema_notes=(
+            "State of Cursor's agent window beside its search index: preferences and "
+            "run modes, `sidebar-state.json` (pinned, archived, and muted sessions, "
+            "PR links, and unsent `drafts`), cloud recents and remote agents keyed by "
+            "account, synced settings, worktree limits, window state, markers from "
+            "importing the editor's chat database, `molten-store-index.sqlite` "
+            "(`files`, `seen`, `stores`), `scm-metadata.sqlite` (pull requests and "
+            "their agent links), and compile, media, and log folders. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="cursor-ide",
+        store_id="cursor-ide.molten_account",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern=(
+            "${HOME}/.config/Cursor/molten/{account-plan.json,hosted-account.json,"
+            "client-instance-id}"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Cursor/molten/{account-plan.json,hosted-account.json,client-instance-id}"
+            )
+        },
+        observed_version=_CURSOR_IDE_OBSERVED_VERSION,
+        observed_at=_CURSOR_IDE_OBSERVED_AT,
+        schema_notes=(
+            "Account identity for Cursor's agent window: `authId`, plan type, "
+            "enterprise and team ids, and a client instance id. Documented but never "
+            "enumerated."
+        ),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
 )

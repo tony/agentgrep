@@ -18,7 +18,7 @@ version_source = "cli"
 [observation]
 observed_at = 2026-12-13
 platform = "linux"
-catalog_version = 43
+catalog_version = 46
 generator = "scripts/observe_stores.py"
 
 [[store]]
@@ -87,9 +87,50 @@ path_pattern = "${HOME}/.pi/context-mode/sessions/<project_hash>.db"
 role = "app_state"
 format = "sqlite"
 has_discovery = true
-source_count = 0
+source_count = 1
 discovers_as = [
     "pi.context_mode_db",
+]
+
+[store.tables]
+session_events = [
+    "id",
+    "session_id",
+    "type",
+    "category",
+    "priority",
+    "data",
+    "project_dir",
+    "attribution_source",
+    "attribution_confidence",
+    "bytes_avoided",
+    "bytes_returned",
+    "source_hook",
+    "created_at",
+    "data_hash",
+]
+session_meta = [
+    "session_id",
+    "project_dir",
+    "started_at",
+    "last_event_at",
+    "event_count",
+    "compact_count",
+]
+session_resume = [
+    "id",
+    "session_id",
+    "snapshot",
+    "event_count",
+    "created_at",
+    "consumed",
+]
+tool_calls = [
+    "session_id",
+    "tool",
+    "calls",
+    "bytes_returned",
+    "updated_at",
 ]
 
 [[store]]

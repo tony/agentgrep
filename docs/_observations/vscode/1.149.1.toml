@@ -1,8 +1,5 @@
 manifest_version = 1
-unclaimed = [
-    { path_pattern = "${HOME}/.config/Code/User/keybindings.json", kind = "file" },
-    { path_pattern = "${HOME}/.config/Code/User/settings.json", kind = "file" },
-]
+unclaimed = []
 
 [agent]
 id = "vscode"
@@ -12,7 +9,7 @@ version_source = "version_file"
 [observation]
 observed_at = 2026-12-13
 platform = "linux"
-catalog_version = 43
+catalog_version = 46
 generator = "scripts/observe_stores.py"
 
 [[store]]
@@ -89,5 +86,69 @@ id = "vscode.auth"
 path_pattern = "${HOME}/.config/Code/User/globalStorage/state.vscdb"
 role = "app_state"
 format = "sqlite"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "vscode.desktop_profile"
+path_pattern = "${HOME}/.config/Code/{Cache,Code Cache,Crashpad,DawnGraphiteCache,DawnWebGPUCache,GPUCache,Local Storage,Network,Service Worker,Session Storage,Shared Dictionary,VideoDecodeStats,WebStorage,blob_storage,shared_proto_db,DIPS,Local State,Preferences,SharedStorage}"
+role = "cache"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "vscode.workbench_state"
+path_pattern = "${HOME}/.config/Code/{Backups,CachedConfigurations,CachedData,CachedExtensionVSIXs,CachedProfilesData,Workspaces,logs,languagepacks.json,User/History,User/profiles,User/snippets,User/sync}"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "vscode.user_settings"
+path_pattern = "${HOME}/.config/Code/User/{settings.json,keybindings.json,mcp.json,chatLanguageModels.json,agent-sessions.code-workspace}"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "vscode.machine_id"
+path_pattern = "${HOME}/.config/Code/machineid"
+role = "app_state"
+format = "text"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "vscode.agent_host"
+path_pattern = "${HOME}/.config/Code/agent-host/"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "vscode.user_folder"
+path_pattern = "%USERPROFILE%/.vscode/{argv.json,extensions/}"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "vscode.shared_storage"
+path_pattern = "%USERPROFILE%/.vscode-shared/sharedStorage/"
+role = "app_state"
+format = "sqlite"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "vscode.cli_data"
+path_pattern = "%USERPROFILE%/.vscode/cli/"
+role = "app_state"
+format = "opaque"
 has_discovery = false
 source_count = 0

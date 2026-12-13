@@ -240,12 +240,12 @@ Seen in 2.1.346 (2026-12-13); absent in 2.1.310 (2026-10-25).
   `summarizedTurnPromptUuids`, `toolDenialBeforeRun`,
   `toolResultFileRefusal`, `toolResultScreened`, `toolResultTypedCommand`,
   `turnAttributionKey`, and `turnPromptId`.
-- Assistant records add `dataFlowOn`, `failedResponseHadNoToolCall`,
-  `madeBy`, `promptCacheRequested`, `requestSessionId`,
-  `serverClassifierRequest`, `staysIfReplyIsCut`, `supersedesLimitRefusals`,
-  and `toolInputStreamMs`. Subagent records add `attributionMcpServer`,
-  `attributionMcpTool`, `brief`, `textAuthors`, `toolLimits`, and
-  `toolResultRemedy`. `api-request` records add `account`,
+- Assistant records add `apiErrorType`, `dataFlowOn`,
+  `failedResponseHadNoToolCall`, `madeBy`, `promptCacheRequested`,
+  `requestSessionId`, `serverClassifierRequest`, `staysIfReplyIsCut`,
+  `supersedesLimitRefusals`, and `toolInputStreamMs`. System records add
+  `failedHookErrorIndexes` and `url`. Subagent records add `brief`,
+  `toolCallEnded`, and `toolLimits`. `api-request` records add `account`,
   `echoWireToolInputs`, and `thread`; `bridge-session` records add
   `noHistoryBackfill`. Search reads none of these keys.
 - `~/.claude/plugins/up-to-date-pins.json` appears, catalogued as

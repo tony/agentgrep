@@ -1,12 +1,7 @@
 manifest_version = 1
 unclaimed = [
-    { path_pattern = "${HOME}/.cursor/.gitignore", kind = "file" },
     { path_pattern = "${HOME}/.cursor/cli-config.json", kind = "file" },
-    { path_pattern = "${HOME}/.cursor/ide_state.json", kind = "file" },
     { path_pattern = "${HOME}/.cursor/managed", kind = "dir" },
-    { path_pattern = "${HOME}/.cursor/mcp.json", kind = "file" },
-    { path_pattern = "${HOME}/.cursor/mcp.json.mcp-swap-backup", kind = "file" },
-    { path_pattern = "${HOME}/.cursor/plugins", kind = "dir" },
     { path_pattern = "${HOME}/.cursor/snapshots", kind = "dir" },
     { path_pattern = "${HOME}/.config/cursor/auth.json", kind = "file" },
     { path_pattern = "${HOME}/.config/cursor/cli-config.json", kind = "file" },
@@ -22,7 +17,7 @@ version_source = "cli"
 [observation]
 observed_at = 2026-12-13
 platform = "linux"
-catalog_version = 44
+catalog_version = 46
 generator = "scripts/observe_stores.py"
 
 [[store]]
@@ -226,9 +221,19 @@ path_pattern = "${HOME}/.config/cursor/chats/<project_hash>/<session_uuid>/store
 role = "primary_chat"
 format = "sqlite"
 has_discovery = true
-source_count = 0
+source_count = 716
 discovers_as = [
     "cursor-cli.chats",
+]
+
+[store.tables]
+blobs = [
+    "id",
+    "data",
+]
+meta = [
+    "key",
+    "value",
 ]
 
 [[store]]
@@ -237,7 +242,7 @@ path_pattern = "${HOME}/.cursor/{skills,skills-cursor}/<skill>/SKILL.md"
 role = "instruction"
 format = "text"
 has_discovery = true
-source_count = 0
+source_count = 57
 discovers_as = [
     "cursor-cli.skills",
 ]
@@ -248,7 +253,7 @@ path_pattern = "${HOME}/.cursor/projects/<id>/uploads/<name>.md"
 role = "supplementary_chat"
 format = "text"
 has_discovery = true
-source_count = 0
+source_count = 2
 discovers_as = [
     "cursor-cli.uploads",
 ]
@@ -259,7 +264,7 @@ path_pattern = "${HOME}/.cursor/projects/<id>/agent-tools/<name>.txt"
 role = "app_state"
 format = "text"
 has_discovery = true
-source_count = 0
+source_count = 16
 discovers_as = [
     "cursor-cli.agent_tools",
 ]
@@ -277,5 +282,29 @@ id = "cursor-cli.shell_integration"
 path_pattern = "${HOME}/.cursor/shell-integration/zsh/<startup_file>"
 role = "source_tree"
 format = "text"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "cursor-cli.user_config"
+path_pattern = "${HOME}/.cursor/{mcp.json,ide_state.json,.gitignore}"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "cursor-cli.plugins"
+path_pattern = "${HOME}/.cursor/plugins/"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "cursor-cli.ide_profile"
+path_pattern = "%USERPROFILE%/.cursor/{agents/,browser-logs/,extensions/,argv.json}"
+role = "app_state"
+format = "opaque"
 has_discovery = false
 source_count = 0

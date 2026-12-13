@@ -36,8 +36,12 @@ history stays on Anthropic's servers.
 ## Other agents on Windows
 
 Gemini CLI, Grok, Pi, OpenCode, and Antigravity CLI were not installed on the
-Windows host checked. Their Windows locations come from each tool's source,
-which resolves its directory from the user's home on Windows as on Linux:
+Windows host checked, though desktop apps write to two of their folders there:
+`%USERPROFILE%/.grok` holds the Grok Build desktop app's `build-desktop/` and
+`agent-host-daemon/`, and `%USERPROFILE%/.gemini` holds Antigravity 2's
+`antigravity/` and `config/`. The CLIs' Windows locations come from each tool's
+source, which resolves its directory from the user's home on Windows as on
+Linux:
 
 | Agent | Windows location | Override |
 | --- | --- | --- |
