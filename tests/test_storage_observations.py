@@ -329,6 +329,183 @@ def test_claims_match_whole_path_segments(
     assert (f"${{HOME}}/{path}" in reported) is listed
 
 
+def _fake_windows_profiles(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: pathlib.Path,
+    *names: str,
+) -> pathlib.Path:
+    """Pretend to run on WSL with these Windows profiles under ``tmp_path``.
+
+    The Linux home moves to ``tmp_path/home`` and the profile list is read
+    afresh, so no real profile reaches the test.
+    """
+    import threading
+
+    from agentgrep import wsl
+
+    users = tmp_path / "Users"
+    for name in names:
+        (users / name).mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv(wsl.USERS_ROOT_ENV, str(users))
+    monkeypatch.setattr(wsl, "is_wsl", lambda proc_version=None: True)
+    monkeypatch.setattr(wsl, "_KNOWN_PROFILE_NAMES", set())
+    monkeypatch.setattr(wsl, "_known_profile_names_sorted", ())
+    monkeypatch.setattr(wsl, "_profiles_listed", threading.Event())
+    monkeypatch.setattr(wsl, "_other_drives_read", threading.Event())
+    monkeypatch.setattr(pathlib.Path, "home", lambda: tmp_path / "home")
+    return users
+
+
+def test_windows_side_homes_are_walked(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """On WSL, the agent's folders in every Windows profile are reconciled too.
+
+    A gap there prints in its Windows-variable form, and a row's Windows
+    variant claims what it names, its literal head included.
+    """
+    users = _fake_windows_profiles(monkeypatch, tmp_path, "someone", "other")
+    agent_home = users / "someone" / ".agent"
+    agent_home.mkdir()
+    (agent_home / "known.json").touch()
+    (agent_home / "unknown.db").touch()
+    (agent_home / "log-2026.txt.gz").touch()
+    (users / "other" / ".agent").mkdir()
+    (users / "other" / ".agent" / "other-only.db").touch()
+    script = _load_observer()
+    probe = script.AgentProbe("agent", homes=(".agent",), windows_homes=("%USERPROFILE%/.agent",))
+    claimed = [
+        "${HOME}/.agent/known.json",
+        "%USERPROFILE%/.agent/known.json",
+        "%USERPROFILE%/.agent/log-<date>.txt",
+    ]
+    reported = {entry["path_pattern"] for entry in script._unclaimed_entries(probe, claimed)}
+    assert reported == {"%USERPROFILE%/.agent/unknown.db", "%USERPROFILE%/.agent/other-only.db"}
+
+
+class AccountPathCase(t.NamedTuple):
+    """A path under a Windows-side agent home with an account in a folder name."""
+
+    test_id: str
+    path: str
+    claimed: tuple[str, ...]
+    expected: str
+
+
+ACCOUNT_PATH_CASES: tuple[AccountPathCase, ...] = (
+    AccountPathCase(
+        "walked-profile-dashed",
+        "C--Users-someone-work/",
+        (),
+        "%USERPROFILE%/.agent/<encoded_project>",
+    ),
+    AccountPathCase(
+        "other-profile-dashed",
+        "C--Users-other-work/",
+        (),
+        "%USERPROFILE%/.agent/<encoded_project>",
+    ),
+    AccountPathCase(
+        "url-quoted",
+        "C%3A%5CUsers%5Csomeone%5Cwork/",
+        (),
+        "%USERPROFILE%/.agent/<encoded_project>",
+    ),
+    AccountPathCase("bare-name", "Other/", (), "%USERPROFILE%/.agent/<encoded_project>"),
+    AccountPathCase(
+        "folder-above-the-entry",
+        "C--Users-someone-work/stray.json",
+        ("%USERPROFILE%/.agent/<project>/<session>.jsonl",),
+        "%USERPROFILE%/.agent/<encoded_project>/stray.json",
+    ),
+)
+
+
+@pytest.mark.parametrize(
+    list(AccountPathCase._fields),
+    ACCOUNT_PATH_CASES,
+    ids=[case.test_id for case in ACCOUNT_PATH_CASES],
+)
+def test_windows_side_account_names_are_redacted(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    test_id: str,
+    path: str,
+    claimed: tuple[str, ...],
+    expected: str,
+) -> None:
+    """A folder naming a Windows profile, dashed, URL-quoted, or bare, prints as a placeholder.
+
+    That holds for every profile, not only the walked one, and for a folder
+    above the listed entry as well as for the entry itself.
+    """
+    users = _fake_windows_profiles(monkeypatch, tmp_path, "someone", "other")
+    target = users / "someone" / ".agent" / path
+    if path.endswith("/"):
+        target.mkdir(parents=True)
+    else:
+        target.parent.mkdir(parents=True)
+        target.touch()
+    script = _load_observer()
+    probe = script.AgentProbe("agent", windows_homes=("%USERPROFILE%/.agent",))
+    reported = [entry["path_pattern"] for entry in script._unclaimed_entries(probe, list(claimed))]
+    assert reported == [expected]
+
+
+class NestedHomeCase(t.NamedTuple):
+    """An agent home with another agent's home inside it, on one side of WSL."""
+
+    test_id: str
+    base: str
+    windows: bool
+    expected: str
+
+
+NESTED_HOME_CASES: tuple[NestedHomeCase, ...] = (
+    NestedHomeCase("linux-home", "home", False, "${HOME}/.agent/stray.json"),
+    NestedHomeCase("windows-profile", "Users/someone", True, "%USERPROFILE%/.agent/stray.json"),
+)
+
+
+@pytest.mark.parametrize(
+    list(NestedHomeCase._fields),
+    NESTED_HOME_CASES,
+    ids=[case.test_id for case in NESTED_HOME_CASES],
+)
+def test_other_agents_homes_are_left_to_them(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    test_id: str,
+    base: str,
+    windows: bool,
+    expected: str,
+) -> None:
+    """A directory that is another agent's home is not reported as a gap."""
+    _fake_windows_profiles(monkeypatch, tmp_path, "someone")
+    agent_home = tmp_path / base / ".agent"
+    (agent_home / "nested").mkdir(parents=True)
+    (agent_home / "nested" / "data.json").touch()
+    (agent_home / "stray.json").touch()
+    script = _load_observer()
+    if windows:
+        outer = script.AgentProbe("outer", windows_homes=("%USERPROFILE%/.agent",))
+        inner = script.AgentProbe("inner", windows_homes=("%USERPROFILE%/.agent/nested",))
+    else:
+        outer = script.AgentProbe("outer", homes=(".agent",))
+        inner = script.AgentProbe("inner", homes=(".agent/nested",))
+    monkeypatch.setattr(script, "AGENT_PROBES", (outer, inner))
+    reported = {entry["path_pattern"] for entry in script._unclaimed_entries(outer, [])}
+    assert reported == {expected}
+
+
+def test_claimed_patterns_include_platform_variants() -> None:
+    """A row's Windows variant is among the patterns that claim paths."""
+    script = _load_observer()
+    variant = CATALOG.by_id("grok.session_search").platform_variants["win32"]
+    assert variant in script._claimed_prefixes("grok")
+
+
 class EncodedHomeCase(t.NamedTuple):
     """One way an agent encodes a project path under the home into a directory name."""
 
@@ -340,6 +517,8 @@ ENCODED_HOME_CASES: tuple[EncodedHomeCase, ...] = (
     EncodedHomeCase("dashed", "{dashed}-work-repo"),
     EncodedHomeCase("leading-dash", "-{dashed}-work-repo"),
     EncodedHomeCase("url-encoded", "{url}%2Fwork%2Frepo"),
+    EncodedHomeCase("lowercase-url-encoded", "{url_lower}%2fwork%2frepo"),
+    EncodedHomeCase("backslash-url-encoded", "{backslash_url}%5Cwork%5Crepo"),
 )
 
 
@@ -362,6 +541,8 @@ def test_unclaimed_listing_hides_encoded_home_paths(
     name = template.format(
         dashed=str(tmp_path).strip("/").replace("/", "-"),
         url="%2F".join(str(tmp_path).split("/")),
+        url_lower="%2f".join(str(tmp_path).split("/")),
+        backslash_url="%5C".join(str(tmp_path).split("/")),
     )
     (tmp_path / ".agent" / "projects" / name).mkdir(parents=True)
     monkeypatch.setattr(pathlib.Path, "home", lambda: tmp_path)
