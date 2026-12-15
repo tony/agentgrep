@@ -44,6 +44,34 @@ $ uvx --from 'agentgrep' --prerelease allow python
 
 CI runs ty across the search package, standalone scripts, documentation extensions and pytest configuration on Python 3.14 and 3.15. ([#187](https://github.com/tony/agentgrep/pull/187))
 
+### What's new
+
+#### Antigravity 2 and other agent stores are catalogued (#194)
+
+Antigravity 2, the Electron desktop app that replaced the VS Code-based
+Antigravity IDE, is catalogued: its conversation summary database, state,
+runtime, plugin data, and marketplace cache, with agy's own conversation
+summary database beside it. So are Codex's archived sessions, turn metadata,
+generated images, and visualizations, Grok Build's agent host sessions, Grok
+Bot's desktop state, Cursor IDE's agent-window search index, and Claude
+Code's per-session `rm-guard` folders. None of these stores is searched.
+
+{tooliconl}`list_stores` and {tooliconl}`get_store_descriptor` describe each
+of them. {tooliconl}`list_stores` returns the whole catalogue, outside the
+response limit that bounds other tools' results. See {ref}`storage-catalog`
+for details.
+
+#### Desktop apps' Windows-side stores are catalogued (#194)
+
+The store catalogue names where the Claude, Cursor, VS Code, Antigravity,
+Grok Bot, Windsurf, and Devin desktop apps keep their profiles and app state
+on Windows, along with Codex's desktop and sandbox state, its Microsoft Store
+package, and the files Cursor IDE writes in `.cursor`. Claude Code, Codex,
+Cursor CLI, and Antigravity IDE stores also give their Windows location.
+Profiles and files that hold sign-in tokens or secrets, or only an account or
+install identifier, are marked private. None of these stores is searched. See
+{ref}`backends-windows` for details.
+
 ### Documentation
 
 #### Diagrams redrawn with the ELK layout (#190)
@@ -66,6 +94,35 @@ The **Full view** icon stays beside its label when you revisit a diagram.
 In the {ref}`search <search-event-sequence>` and
 {ref}`find <find-event-sequence>` diagrams, “next match” and “no records”
 now share the borders and spacing of the steps they connect.
+
+#### Backend pages record the newest client versions (#194)
+
+Each backend page's "Changes by version" section has an entry for the newest
+client version observed, naming what that version changed on disk. The
+Antigravity IDE page describes Antigravity 2, and the Claude Code page
+describes how Workflow-tool runs lay out their sub-agent transcripts.
+
+### Development
+
+#### The storage observer walks Windows-side homes (#194)
+
+On WSL, `scripts/observe_stores.py` checks the agents' folders in every
+Windows profile against the catalogue, as well as their Linux homes. A path no
+row names is listed in `%USERPROFILE%`, `%APPDATA%`, or `%LOCALAPPDATA%` form,
+and a folder that names a user account is listed as `<encoded_project>`. The
+observer reads Antigravity 2's version from the highest build its remote
+server holds. See {ref}`storage-observations` for details.
+
+#### Observations count each store by its own rows (#194)
+
+Stores that default search skips, such as Codex's state databases, are
+counted and sampled, and Claude Code's settings and job files are counted
+without a key sample, since their keys are names a user chose. Rows that read
+the same files, such as Claude Code and Cowork transcripts, each count only
+the sources their own patterns name, and `check` reports when the number of
+sources no row names changes. A row claims a path only through whole path
+segments, so a pattern that contains a folder's name does not hide that
+folder.
 
 ## agentgrep 0.1.0a55 (2026-11-14)
 
