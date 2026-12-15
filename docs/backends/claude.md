@@ -225,6 +225,9 @@ the last one that did not; see {ref}`storage-observations`.
 
 Seen in 2.1.347 (2026-12-14); absent in 2.1.346 (2026-12-13).
 
+- `rm-guard/` appears: one folder per session that Claude Code puts on
+  `PATH`, where a script can run in place of `rm`. It is catalogued as
+  {storage:storeref}`claude.rm_guard` and is not searched.
 - Records under `sessions/` whose `kind` is `interactive` add `sessionSince`.
   Search does not read this store.
 - The manifest has no key sample for `claude.settings` or `claude.jobs`. The

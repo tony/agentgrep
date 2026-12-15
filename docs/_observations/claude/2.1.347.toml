@@ -3,7 +3,6 @@ unclaimed = [
     { path_pattern = "${HOME}/.claude/.gitignore", kind = "file" },
     { path_pattern = "${HOME}/.claude/daemon.log", kind = "file" },
     { path_pattern = "${HOME}/.claude/gh-pr-status-cache.json", kind = "file" },
-    { path_pattern = "${HOME}/.claude/rm-guard", kind = "dir" },
     { path_pattern = "${HOME}/.claude/skills.pre-symlink.20260820045622", kind = "dir" },
     { path_pattern = "${HOME}/.claude/plugins/.last_inuse_sweep", kind = "file" },
     { path_pattern = "${HOME}/.claude/plugins/blocklist.json", kind = "file" },
@@ -20,7 +19,7 @@ version_source = "cli"
 [observation]
 observed_at = 2026-12-14
 platform = "linux"
-catalog_version = 46
+catalog_version = 47
 generator = "scripts/observe_stores.py"
 
 [[store]]
@@ -1214,6 +1213,14 @@ source_count = 0
 [[store]]
 id = "claude.daemon"
 path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/daemon/"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.rm_guard"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/rm-guard/<session_folder>/"
 role = "app_state"
 format = "opaque"
 has_discovery = false

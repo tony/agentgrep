@@ -1519,6 +1519,24 @@ _CLAUDE_STORES: tuple[StoreDescriptor, ...] = (
     ),
     StoreDescriptor(
         agent="claude",
+        store_id="claude.rm_guard",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/rm-guard/<session_folder>/",
+        env_overrides=("CLAUDE_CONFIG_DIR",),
+        observed_version=_CLAUDE_OBSERVED_VERSION,
+        observed_at=_CLAUDE_OBSERVED_AT,
+        schema_notes=(
+            "Folders Claude Code puts on `PATH` for shell commands, one per session. A "
+            "script there can run in place of `rm`, so Claude Code's file tools refuse to "
+            "write into the folder or through a link into it. Executable state, not "
+            "conversation content."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="claude",
         store_id="claude.hooks",
         role=StoreRole.APP_STATE,
         format=StoreFormat.TEXT,
