@@ -395,12 +395,12 @@ _ANTIGRAVITY_IDE_STORES: tuple[StoreDescriptor, ...] = (
         role=StoreRole.APP_STATE,
         format=StoreFormat.JSON_OBJECT,
         path_pattern=(
-            "%APPDATA%/Antigravity/{bin,logs,app_storage.json,window_state.json,"
+            "%APPDATA%/Antigravity/{bin,logs,app_storage.json,lockfile,window_state.json,"
             "wsl_state.json,declarative_performance_observer.db}"
         ),
         platform_variants={
             "win32": (
-                "%APPDATA%/Antigravity/{bin,logs,app_storage.json,window_state.json,"
+                "%APPDATA%/Antigravity/{bin,logs,app_storage.json,lockfile,window_state.json,"
                 "wsl_state.json,declarative_performance_observer.db}"
             )
         },
@@ -408,7 +408,8 @@ _ANTIGRAVITY_IDE_STORES: tuple[StoreDescriptor, ...] = (
         observed_at=_ANTIGRAVITY_IDE_OBSERVED_AT,
         schema_notes=(
             "Antigravity's Windows desktop app state: its `bin` and `logs` folders, "
-            "app storage, window and WSL state, and a performance database. Not searched."
+            "app storage, window and WSL state, a performance database, and the empty "
+            "launch marker `lockfile`. Not searched."
         ),
         coverage=StoreCoverage.CATALOG_ONLY,
         search_by_default=False,

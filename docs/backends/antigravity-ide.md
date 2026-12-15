@@ -88,8 +88,9 @@ the last one that did not; see {ref}`storage-observations`.
 
 Seen in 2.40.1 (2026-12-14); absent in 2.38.0 (2026-12-13).
 
-- On Windows the app writes a `lockfile` launch marker beside its desktop
-  state. No catalogued store changed shape.
+- On Windows the app writes an empty `lockfile` launch marker beside its
+  desktop state, now named in {storage:storeref}`antigravity-ide.desktop_state`.
+  No catalogued store changed shape.
 
 ### 2.38.0
 

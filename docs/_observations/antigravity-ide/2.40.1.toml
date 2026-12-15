@@ -3,7 +3,6 @@ unclaimed = [
     { path_pattern = "${HOME}/.gemini/antigravity/browserAllowlist.txt", kind = "file" },
     { path_pattern = "${HOME}/.gemini/antigravity/code_tracker", kind = "dir" },
     { path_pattern = "${HOME}/.gemini/antigravity/context_state", kind = "dir" },
-    { path_pattern = "%APPDATA%/Antigravity/lockfile", kind = "file" },
 ]
 
 [agent]
@@ -14,7 +13,7 @@ version_source = "version_dir"
 [observation]
 observed_at = 2026-12-14
 platform = "linux"
-catalog_version = 47
+catalog_version = 48
 generator = "scripts/observe_stores.py"
 
 [[store]]
@@ -188,7 +187,7 @@ source_count = 0
 
 [[store]]
 id = "antigravity-ide.desktop_state"
-path_pattern = "%APPDATA%/Antigravity/{bin,logs,app_storage.json,window_state.json,wsl_state.json,declarative_performance_observer.db}"
+path_pattern = "%APPDATA%/Antigravity/{bin,logs,app_storage.json,lockfile,window_state.json,wsl_state.json,declarative_performance_observer.db}"
 role = "app_state"
 format = "json_object"
 has_discovery = false

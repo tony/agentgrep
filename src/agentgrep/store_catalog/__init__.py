@@ -24,7 +24,7 @@ from agentgrep.store_catalog.windsurf import _WINDSURF_STORES
 from agentgrep.stores import StoreCatalog
 
 CATALOG = StoreCatalog(
-    catalog_version=47,
+    catalog_version=48,
     captured_at=_CATALOG_CAPTURED_AT,
     stores=(
         *_CLAUDE_STORES,
