@@ -391,7 +391,9 @@ def _read_installed_version(probe: AgentProbe) -> tuple[str, str]:
             if build.is_dir() and _VERSION_RE.fullmatch(build.name)
         ]
         if builds:
-            return max(builds, key=_mtime).name, "version_dir"
+            # Not by mtime: a log written into an older build folder would win.
+            newest = max(builds, key=lambda build: [int(n) for n in re.findall(r"\d+", build.name)])
+            return newest.name, "version_dir"
 
     if probe.version_file:
         matches = sorted(pathlib.Path.home().glob(probe.version_file), key=_mtime)
