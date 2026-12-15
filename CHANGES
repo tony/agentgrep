@@ -36,11 +36,20 @@ $ uv add agentgrep --prerelease allow
 $ uvx --from 'agentgrep' --prerelease allow python
 ```
 
-## agentgrep 0.1.0a56 (Yet to be released)
+## agentgrep 0.1.0a57 (Yet to be released)
 
 <!-- KEEP THIS PLACEHOLDER - DO NOT REMOVE OR MODIFY THIS LINE -->
 
 <!-- END PLACEHOLDER - ADD NEW CHANGELOG ENTRIES BELOW THIS LINE -->
+
+## agentgrep 0.1.0a56 (2026-12-14)
+
+agentgrep 0.1.0a56 catalogues Antigravity 2, the desktop app that replaced
+the VS Code-based Antigravity IDE, along with new Codex, Grok, Cursor IDE, and
+Claude Code stores, and names where the desktop apps keep their data on
+Windows. None of the newly catalogued stores is searched, so search results
+do not change. The documentation's diagrams use the ELK layout and open in a
+pan-and-zoom viewer. See {ref}`storage-catalog` for details.
 
 CI runs ty across the search package, standalone scripts, documentation extensions and pytest configuration on Python 3.14 and 3.15. ([#187](https://github.com/tony/agentgrep/pull/187))
 
