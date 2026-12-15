@@ -64,6 +64,20 @@ def _load_observer() -> types.ModuleType:
     return script
 
 
+@pytest.fixture(autouse=True)
+def _no_host_windows_profiles(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep this host's Windows profiles out of every walk, and out of the shared cache."""
+    import threading
+
+    from agentgrep import wsl
+
+    monkeypatch.setenv(wsl.USERS_ROOT_ENV, str(tmp_path / "no-windows-host"))
+    monkeypatch.setattr(wsl, "_KNOWN_PROFILE_NAMES", set())
+    monkeypatch.setattr(wsl, "_known_profile_names_sorted", ())
+    monkeypatch.setattr(wsl, "_profiles_listed", threading.Event())
+    monkeypatch.setattr(wsl, "_other_drives_read", threading.Event())
+
+
 def test_missing_root_is_silence(tmp_path: pathlib.Path) -> None:
     """An absent tree yields an empty index and no problems."""
     index = load_observation_index(tmp_path / "nope")
@@ -722,15 +736,12 @@ def test_opt_in_stores_count_their_sources(
     ``codex.session_index`` is opt-in, so discovery for search leaves it out;
     the observer has to ask for every store a reader could open.
     """
-    from agentgrep import wsl
-
     index = tmp_path / ".codex" / "session_index.jsonl"
     index.parent.mkdir()
     index.write_text('{"id": "a"}\n', encoding="utf-8")
     monkeypatch.setattr(pathlib.Path, "home", lambda: tmp_path)
     monkeypatch.delenv("CODEX_HOME", raising=False)
     monkeypatch.delenv("CODEX_SQLITE_HOME", raising=False)
-    monkeypatch.setenv(wsl.USERS_ROOT_ENV, str(tmp_path / "no-windows-host"))
     script = _load_observer()
     assert script._discovered_sources("codex").get("codex.session_index") == [index]
 
@@ -921,8 +932,6 @@ def test_user_named_keys_stay_out_of_manifests(
 
     Those keys are names a user chose, such as an MCP server or a job option.
     """
-    from agentgrep import wsl
-
     home = tmp_path / "home"
     settings = home / ".claude" / "settings.json"
     job = home / ".claude" / "jobs" / "job.json"
@@ -930,7 +939,6 @@ def test_user_named_keys_stay_out_of_manifests(
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(record), encoding="utf-8")
     monkeypatch.setattr(pathlib.Path, "home", lambda: home)
-    monkeypatch.setenv(wsl.USERS_ROOT_ENV, str(tmp_path / "Users"))
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
     script = _load_observer()
     monkeypatch.setattr(script, "_read_installed_version", lambda probe: ("1.0.0", "cli"))
