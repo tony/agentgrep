@@ -12,7 +12,7 @@ Antigravity history, reach for {ref}`backend-antigravity-cli` instead.
 
 Base path: `~/.gemini/antigravity` (no observed env override).
 
-`observed_version`: `Antigravity 2.38.0` (observed 2026-12-13).
+`observed_version`: `Antigravity 2.40.1` (observed 2026-12-14).
 
 Antigravity 2 is an Electron desktop app, not the VS Code fork that
 Antigravity 1 was; the agent id keeps its old name. The version is the WSL
@@ -83,6 +83,13 @@ catalogued separately as inspectable plan text.
 
 Each entry brackets a change between the observation that first saw it and
 the last one that did not; see {ref}`storage-observations`.
+
+### 2.40.1
+
+Seen in 2.40.1 (2026-12-14); absent in 2.38.0 (2026-12-13).
+
+- On Windows the app writes a `lockfile` launch marker beside its desktop
+  state. No catalogued store changed shape.
 
 ### 2.38.0
 
