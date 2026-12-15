@@ -12,7 +12,7 @@ from agentgrep.stores import (
     VersionDetectionStrategy,
 )
 
-_CLAUDE_OBSERVED_VERSION = "claude-code v2.1.346"
+_CLAUDE_OBSERVED_VERSION = "claude-code v2.1.347"
 """App version the Claude Code rows below were verified against.
 
 The observation date lives in ``observed_at`` alone. Repeating it here

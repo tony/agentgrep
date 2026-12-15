@@ -200,7 +200,7 @@ is separately request-bounded, and routing evidence never establishes a result.
 
 ### Claude Code
 
-`observed_version`: ``claude-code v2.1.346`` (observed 2026-12-13).
+`observed_version`: ``claude-code v2.1.347`` (observed 2026-12-14).
 
 Claude honours `CLAUDE_CONFIG_DIR`, falling back to `${HOME}/.claude`.
 Its global prompt-history audit log lives at

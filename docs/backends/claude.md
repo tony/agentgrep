@@ -15,7 +15,7 @@ Windows profile's `%USERPROFILE%/.claude` is searched too; see
 {doc}`windows`. The Claude desktop app adds its own directory, covered under
 {ref}`backend-claude-desktop`.
 
-`observed_version`: `claude-code v2.1.346` (observed 2026-12-13).
+`observed_version`: `claude-code v2.1.347` (observed 2026-12-14).
 
 ## Stores
 
@@ -220,6 +220,19 @@ prompt history.
 
 Each entry brackets a change between the observation that first saw it and
 the last one that did not; see {ref}`storage-observations`.
+
+### 2.1.347
+
+Seen in 2.1.347 (2026-12-14); absent in 2.1.346 (2026-12-13).
+
+- Records under `sessions/` whose `kind` is `interactive` add `sessionSince`.
+  Search does not read this store.
+- The manifest has no key sample for `claude.settings` or `claude.jobs`. The
+  observer stopped sampling them because their top-level keys are names a
+  user chose; Claude did not change them.
+- `attributionSkill`, `isMeta`, and `renderedInHumanTurn` are back in the
+  subagent sample. The 2.1.268 through 2.1.310 manifests list them there
+  too, so their return is sample turnover.
 
 ### 2.1.346
 

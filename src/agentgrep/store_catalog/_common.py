@@ -11,7 +11,7 @@ if t.TYPE_CHECKING:
     from agentgrep.stores import StoreDescriptor
 
 OBSERVED_AT = datetime.date(2026, 5, 17)
-_CATALOG_CAPTURED_AT = datetime.date(2026, 12, 13)
+_CATALOG_CAPTURED_AT = datetime.date(2026, 12, 14)
 
 # Every agent below was re-observed against its installed version on
 # 2026-12-13. The recorded shapes live in
@@ -19,7 +19,6 @@ _CATALOG_CAPTURED_AT = datetime.date(2026, 12, 13)
 # ``scripts/observe_stores.py check --agent all`` to test these dates against
 # live disk rather than trusting them.
 _GROK_OBSERVED_AT = datetime.date(2026, 12, 13)
-_CLAUDE_OBSERVED_AT = datetime.date(2026, 12, 13)
 _CURSOR_IDE_OBSERVED_AT = datetime.date(2026, 12, 13)
 _PI_OBSERVED_AT = datetime.date(2026, 12, 13)
 _OPENCODE_OBSERVED_AT = datetime.date(2026, 12, 13)
@@ -29,6 +28,10 @@ _GEMINI_OBSERVED_AT = datetime.date(2026, 12, 13)
 _CURSOR_CLI_OBSERVED_AT = datetime.date(2026, 12, 13)
 _CODEX_OBSERVED_AT = datetime.date(2026, 12, 13)
 _VSCODE_OBSERVED_AT = datetime.date(2026, 12, 13)
+
+# Claude Code updated to 2.1.347 after that sweep and was re-observed the
+# next day.
+_CLAUDE_OBSERVED_AT = datetime.date(2026, 12, 14)
 
 # Windsurf keeps its own date. Its newest build (2.3.15, read from the
 # remote server's product.json) wrote none of the catalogued data: the
