@@ -291,7 +291,7 @@ because they have disjoint data homes and on-disk formats.
 
 ### Codex
 
-`observed_version`: ``codex-cli 0.177.4`` (observed 2026-12-13).
+`observed_version`: ``codex-cli 0.177.4`` (observed 2026-12-14).
 Codex honours `CODEX_HOME` for primary files. SQLite files resolve
 through `CODEX_SQLITE_HOME`, then `sqlite_home` in `config.toml`, then
 `CODEX_HOME`. On WSL, each Windows profile's `.codex` (Codex desktop) is a

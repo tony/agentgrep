@@ -10,9 +10,9 @@ app_version = "0.177.4"
 version_source = "cli"
 
 [observation]
-observed_at = 2026-12-13
+observed_at = 2026-12-14
 platform = "linux"
-catalog_version = 46
+catalog_version = 48
 generator = "scripts/observe_stores.py"
 
 [[store]]
@@ -42,12 +42,12 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/sessions/YYYY/MM/DD/rollout-YYYY
 role = "primary_chat"
 format = "jsonl"
 has_discovery = true
-source_count = 255
+source_count = 261
 discovers_as = [
     "codex.sessions",
 ]
 discriminator = "type"
-records_sampled = 6643
+records_sampled = 7566
 
 [store.record_keys]
 "*" = [
@@ -656,6 +656,21 @@ source_count = 2029
 discovers_as = [
     "codex.plugins",
 ]
+records_sampled = 1
+
+[store.record_keys]
+"*" = [
+    "apps",
+    "author",
+    "description",
+    "homepage",
+    "interface",
+    "keywords",
+    "license",
+    "name",
+    "skills",
+    "version",
+]
 
 [[store]]
 id = "codex.plugin_marketplace"
@@ -812,7 +827,7 @@ path_pattern = "${CODEX_HOME or ${HOME}/.codex}/shell_snapshots/"
 role = "app_state"
 format = "opaque"
 has_discovery = true
-source_count = 4
+source_count = 3
 discovers_as = [
     "codex.shell_snapshots",
 ]

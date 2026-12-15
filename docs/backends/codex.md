@@ -16,7 +16,7 @@ SQLite path: `CODEX_SQLITE_HOME`, then `sqlite_home` from
 `%USERPROFILE%/.codex`, where Codex desktop keeps the same layout, is searched
 too, with its SQLite files read from beside its sessions; see {doc}`windows`.
 
-`observed_version`: `codex-cli 0.177.4` (observed 2026-12-13).
+`observed_version`: `codex-cli 0.177.4` (observed 2026-12-14).
 
 ## Stores
 
