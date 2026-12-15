@@ -913,6 +913,40 @@ def test_rows_sharing_a_runtime_store_split_its_sources(
     )
 
 
+def test_user_named_keys_stay_out_of_manifests(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Settings and job files are counted, but their top-level keys are not sampled.
+
+    Those keys are names a user chose, such as an MCP server or a job option.
+    """
+    from agentgrep import wsl
+
+    home = tmp_path / "home"
+    settings = home / ".claude" / "settings.json"
+    job = home / ".claude" / "jobs" / "job.json"
+    for path, record in ((settings, {"my-server": {}}), (job, {"kind": "a", "my-option": 1})):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(record), encoding="utf-8")
+    monkeypatch.setattr(pathlib.Path, "home", lambda: home)
+    monkeypatch.setenv(wsl.USERS_ROOT_ENV, str(tmp_path / "Users"))
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    script = _load_observer()
+    monkeypatch.setattr(script, "_read_installed_version", lambda probe: ("1.0.0", "cli"))
+    discovered = {"claude.settings": [settings], "claude.jobs": [job]}
+    monkeypatch.setattr(script, "_discovered_sources", lambda agent: discovered)
+    payload = script.observe_agent(script.AgentProbe("claude", homes=(".claude",)))
+    assert payload is not None
+    rows = {
+        str(store["id"]): store for store in t.cast("list[dict[str, object]]", payload["store"])
+    }
+    assert {store_id: rows[store_id]["source_count"] for store_id in discovered} == dict.fromkeys(
+        discovered, 1
+    )
+    assert [store_id for store_id in discovered if "record_keys" in rows[store_id]] == []
+
+
 def test_catalogue_rows_share_their_agent_observation_date() -> None:
     """A row with its own ``observed_at`` claims a check its module never made.
 

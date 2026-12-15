@@ -604,7 +604,9 @@ A source none of them names is counted in each sharing row's
 `unattributed_sources`, and `check` reports a change in that count.
 Manifests observed before 2026-12-13 counted every opt-in store as 0 sources,
 so an opt-in row whose count rises from 0 in a later manifest reflects the
-observer, not the agent.
+observer, not the agent. `claude.settings` and `claude.jobs` are counted but
+not key-sampled from 2026-12-14 on, because their top-level keys are names a
+user chose.
 
 ## Adding or updating a store
 

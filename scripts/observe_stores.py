@@ -134,6 +134,14 @@ _VERSION_RE = re.compile(r"\d+\.\d+[.\w-]*")
 _SCHEMA_NAME_RE = re.compile(r"[$A-Za-z_][\w$.:-]{0,63}")
 """A key or discriminator value short and plain enough to be a schema name, not data."""
 
+_USER_NAMED_KEY_STORES: frozenset[str] = frozenset({"claude.settings", "claude.jobs"})
+"""Stores counted but never key-sampled: their top-level keys are names a user chose.
+
+A settings file can key an MCP server by its name, and a job file's options
+are named by whoever wrote the job; both read as schema names to
+``_SCHEMA_NAME_RE``.
+"""
+
 WINDOWS_MOUNT = pathlib.Path("/mnt")
 """Where WSL mounts the Windows drives.
 
@@ -1333,13 +1341,14 @@ def observe_agent(probe: AgentProbe) -> dict[str, object] | None:
             entry["discovers_as"] = runtime_keys
         if leftover := sum(unattributed.get(key, 0) for key in runtime_keys):
             entry["unattributed_sources"] = leftover
-        if paths:
+        if paths and descriptor.store_id not in _USER_NAMED_KEY_STORES:
             discriminator, key_sets, sampled = _sample_key_sets(paths)
             if discriminator:
                 entry["discriminator"] = discriminator
             if key_sets:
                 entry["records_sampled"] = sampled
                 entry["record_keys"] = key_sets
+        if paths:
             sqlite_paths = [p for p in paths if p.suffix.lower() in {".db", ".sqlite", ".vscdb"}]
             if sqlite_paths:
                 schema = _sqlite_schema(sqlite_paths[0])
