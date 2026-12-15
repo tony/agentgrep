@@ -208,8 +208,7 @@ _ANTIGRAVITY_IDE_STORES: tuple[StoreDescriptor, ...] = (
             "`last_user_input_time`, `workspace_uris`, `project_id`, `agent_name`, `source`, "
             "`status`, and parent and battle links. `conversations_fts` is an FTS5 index over "
             "chunks of whole conversations, with `title`, `workspace`, `project`, `user_body`, "
-            "and `agent_body` stored as text. Here 503 summaries and 8 indexed chunks; the "
-            "Windows copy was empty. agentgrep does not read it."
+            "and `agent_body` stored as text. agentgrep does not read it."
         ),
         coverage=StoreCoverage.CATALOG_ONLY,
         search_by_default=False,
@@ -224,8 +223,8 @@ _ANTIGRAVITY_IDE_STORES: tuple[StoreDescriptor, ...] = (
         observed_version=_ANTIGRAVITY_IDE_OBSERVED_VERSION,
         observed_at=_ANTIGRAVITY_IDE_OBSERVED_AT,
         schema_notes=(
-            "An undecoded protobuf blob of conversation summaries, 765 KB here, with long "
-            "readable UTF-8 runs. It is the desktop app's counterpart of agy's "
+            "An undecoded protobuf blob of conversation summaries with long readable UTF-8 "
+            "runs. It is the desktop app's counterpart of agy's "
             "`jetbox_summaries_proto.pb`. agentgrep has not decoded it."
         ),
         coverage=StoreCoverage.CATALOG_ONLY,

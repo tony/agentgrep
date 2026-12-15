@@ -1407,10 +1407,9 @@ _CODEX_STORES: tuple[StoreDescriptor, ...] = (
         observed_at=_CODEX_OBSERVED_AT,
         schema_notes=(
             "Archived threads: Codex moves a thread's rollout out of the date-sharded "
-            "`sessions/` tree into this flat directory. All 7,423 files here were "
-            "`codex.sessions_zst` rollouts, still zstd-compressed, written from 2025-09 to "
-            "2026-11. agentgrep discovers `sessions/**/*.jsonl` only, so archived threads are "
-            "not searched."
+            "`sessions/` tree into this flat directory, still zstd-compressed as "
+            "`codex.sessions_zst` rollouts. agentgrep discovers rollouts under `sessions/` "
+            "only, so archived threads are not searched."
         ),
         coverage=StoreCoverage.CATALOG_ONLY,
         search_by_default=False,

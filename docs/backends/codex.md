@@ -212,12 +212,12 @@ the last one that did not; see {ref}`storage-observations`.
 Seen in 0.177.4 (2026-12-13); absent in 0.164.0 (2026-10-25).
 
 - `archived_sessions/` appears: archived threads, moved out of the
-  date-sharded `sessions/` tree into one flat directory. All 7,423 files
-  there were compressed rollouts last written from 2025-09 to 2026-11. They
-  are catalogued as {storage:storeref}`codex.archived_sessions` and are not searched.
-- `sessions/` now holds 3,598 compressed rollouts beside a few plain ones and
-  the 227 legacy `.json` sessions. The observer counts only the plain and
-  legacy files, so its source count falls well below 0.164.0's. With so few
+  date-sharded `sessions/` tree into one flat directory as compressed
+  rollouts. They are catalogued as {storage:storeref}`codex.archived_sessions`
+  and are not searched.
+- `sessions/` now holds mostly compressed rollouts beside a few plain ones and
+  the legacy `.json` sessions. The observer counts only the plain and legacy
+  files, so its source count falls well below 0.164.0's. With so few
   plain rollouts, the newest-files key sample now reaches the
   legacy sessions, whose `session`, `items`, `record_type`, and role-tagged
   `message` keys appear in the manifest. Those keys are not new.

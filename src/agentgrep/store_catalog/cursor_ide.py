@@ -235,8 +235,8 @@ _CURSOR_IDE_STORES: tuple[StoreDescriptor, ...] = (
             "`branches`) and `turns` (`session`, `turn`, `blob`, `user`, `steps`), with "
             "`messages` linking them and FTS5 tables `bodies` and `titles`. Beside it, "
             "`molten-store-index.sqlite` and `scm-metadata.sqlite` index cloud stores and pull "
-            "requests, and JSON files hold preferences and window state. One session on the "
-            "Windows side; the Linux path is inferred from Cursor's other rows. agentgrep does "
+            "requests, and JSON files hold preferences and window state. Seen on the Windows "
+            "side only; the Linux path is inferred from Cursor's other rows. agentgrep does "
             "not read it."
         ),
         coverage=StoreCoverage.CATALOG_ONLY,

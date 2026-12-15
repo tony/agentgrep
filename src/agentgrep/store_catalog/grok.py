@@ -594,8 +594,7 @@ _GROK_STORES: tuple[StoreDescriptor, ...] = (
             "`agentHost:sessionManifest` and `agentHost:listingProjection`, and `cursorDiskKV` "
             "holds `agentHost:prompt:<n>` keys and `agentKv:blob:<hex>` conversation blobs. "
             "`meta.json` carries `title`, `origin`, `createdAtMs`, `updatedAtMs`, `isArchived`, "
-            "and `latestRootBlobIdHex`. One session on the Windows side and none here. "
-            "agentgrep does not read it."
+            "and `latestRootBlobIdHex`. agentgrep does not read it."
         ),
         coverage=StoreCoverage.CATALOG_ONLY,
         search_by_default=False,

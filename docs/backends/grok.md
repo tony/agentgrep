@@ -162,8 +162,7 @@ Seen in 1.0.112 (2026-12-13); absent in 1.0.70 (2026-10-25).
   catalogued as {storage:storeref}`grok.agent_host_daemon`. Its `sessions/<session_id>/`
   directories hold a key-value `session.sqlite` with prompts and conversation
   blobs, plus a `meta.json`, catalogued as {storage:storeref}`grok.agent_host_sessions`.
-  None existed here and one did on the Windows side; agentgrep does not read
-  them.
+  agentgrep does not read them.
 - `experiments_remote.json`, `mcp_credentials.json`, and an empty
   `process-records/` appear, catalogued as {storage:storeref}`grok.experiments_remote`,
   {storage:storeref}`grok.mcp_credentials` (private), and {storage:storeref}`grok.process_records`. The
