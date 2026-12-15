@@ -119,13 +119,14 @@ _UNCLAIMED_NOISE = re.compile(
     """,
     re.VERBOSE,
 )
-"""Entries that are never a real coverage gap.
+"""File names that are never a real coverage gap.
 
 An unclaimed list is only useful if a human reads it, so churn that no
 catalogue row would ever want — lock files, tooling backups, SQLite
 sidecars — is filtered out. This repo's own ``scripts/mcp_swap.py`` writes
 ``config.toml.bak.mcp-swap-<stamp>`` into several agent homes, which would
-otherwise dominate the list.
+otherwise dominate the list. Directories are never filtered: a store such as
+Claude's ``attach-journal/`` ends the way a sidecar does.
 """
 
 _VERSION_RE = re.compile(r"\d+\.\d+[.\w-]*")
@@ -832,7 +833,7 @@ def _unclaimed_entries(probe: AgentProbe, claimed: list[str]) -> list[dict[str, 
                     continue
                 token = _path_token(candidate)
                 leaf = candidate.name
-                if _UNCLAIMED_NOISE.search(leaf):
+                if _UNCLAIMED_NOISE.search(leaf) and not candidate.is_dir():
                     continue
                 if token in other_homes:
                     unclaimed_dirs.append(candidate)

@@ -279,6 +279,12 @@ CLAIM_CASES: tuple[ClaimCase, ...] = (
         listed=False,
     ),
     ClaimCase(
+        "journal-named-directory-is-listed",
+        "${HOME}/.agent/state.sqlite",
+        ".agent/dispatch-journal",
+        listed=True,
+    ),
+    ClaimCase(
         "date-run-inside-a-name",
         "${HOME}/.agent/YYYY-MM-DD.log",
         ".agent/2026-12-13.log",
