@@ -27,12 +27,14 @@ by re-reading the store.
 Privacy
 -------
 Manifests carry **schema only**: key names, discriminator values, table and
-column names, counts, and ``${HOME}``-tokenised path patterns. They never
-carry record values, prompt text, credentials, or local absolute paths.
-:func:`_tokenize_path` enforces the path rule, :func:`_sample_key_sets`
+column names, counts, and path patterns spelled from ``${HOME}`` or a
+Windows variable. They never carry record values, prompt text, credentials,
+or local absolute paths. :func:`_tokenize_path` and
+:func:`agentgrep.wsl.display_host_path` spell paths, :func:`_sample_key_sets`
 reads key names without retaining any value, and :func:`_unclaimed_entries`
 stops at an unclaimed directory so the session and plugin names inside it stay
-out.
+out, and lists any path segment that names a user account as
+``<encoded_project>``.
 
 Examples
 --------
@@ -55,6 +57,7 @@ import argparse
 import collections
 import dataclasses
 import datetime
+import functools
 import json
 import os
 import pathlib
@@ -75,9 +78,12 @@ SRC_ROOT = REPO_ROOT / "src"
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
-from agentgrep import run_find_query  # noqa: E402  (standalone script bootstraps src/ above)
+from agentgrep import discover_sources, select_backends, wsl  # noqa: E402  (standalone script bootstraps src/ above)
 from agentgrep.records import AgentName  # noqa: E402  (standalone script bootstraps src/ above)
 from agentgrep.store_catalog import CATALOG  # noqa: E402  (standalone script bootstraps src/ above)
+
+if t.TYPE_CHECKING:
+    from agentgrep.stores import StoreDescriptor
 
 MANIFEST_VERSION = 1
 """Schema version of the emitted TOML manifest.
@@ -107,21 +113,34 @@ _UNCLAIMED_NOISE = re.compile(
     (\.lock$)              # advisory locks, recreated every run
     | (\.(bak|backup|orig|tmp)([.-].*)?$)   # editor and tooling backups
     | (\.bak\.)            # scripts/mcp_swap.py writes config.toml.bak.<tag>
-    | (-(wal|shm)$)        # SQLite sidecars of an already-claimed database
+    | (\.[^./]*-backup$)   # backup copies, e.g. mcp.json.mcp-swap-backup
+    | (-(wal|shm|journal)$)  # SQLite sidecars of an already-claimed database
     | (^\.DS_Store$)
     """,
     re.VERBOSE,
 )
-"""Entries that are never a real coverage gap.
+"""File names that are never a real coverage gap.
 
 An unclaimed list is only useful if a human reads it, so churn that no
-catalogue row would ever want — lock files, tooling backups, SQLite write-ahead
+catalogue row would ever want — lock files, tooling backups, SQLite
 sidecars — is filtered out. This repo's own ``scripts/mcp_swap.py`` writes
 ``config.toml.bak.mcp-swap-<stamp>`` into several agent homes, which would
-otherwise dominate the list.
+otherwise dominate the list. Directories are never filtered: a store such as
+Claude's ``attach-journal/`` ends the way a sidecar does.
 """
 
 _VERSION_RE = re.compile(r"\d+\.\d+[.\w-]*")
+
+_SCHEMA_NAME_RE = re.compile(r"[$A-Za-z_][\w$.:-]{0,63}")
+"""A key or discriminator value short and plain enough to be a schema name, not data."""
+
+_USER_NAMED_KEY_STORES: frozenset[str] = frozenset({"claude.settings", "claude.jobs"})
+"""Stores counted but never key-sampled: their top-level keys are names a user chose.
+
+A settings file can key an MCP server by its name, and a job file's options
+are named by whoever wrote the job; both read as schema names to
+``_SCHEMA_NAME_RE``.
+"""
 
 WINDOWS_MOUNT = pathlib.Path("/mnt")
 """Where WSL mounts the Windows drives.
@@ -148,6 +167,10 @@ class AgentProbe:
     homes : tuple[str, ...]
         ``${HOME}``-relative directories that hold the agent's data, walked
         when reconciling unclaimed paths.
+    windows_homes : tuple[str, ...]
+        Windows-variable directories (``%USERPROFILE%/.codex``) that hold the
+        agent's data on the Windows host, walked in every Windows profile when
+        the observer runs on WSL.
     version_file : str
         ``${HOME}``-relative JSON file carrying a version, used when the CLI
         is absent. A glob picks the most recently modified match, since an
@@ -155,53 +178,108 @@ class AgentProbe:
         the agent ships none.
     version_key : str
         Top-level key read from ``version_file``.
+    version_dir : str
+        ``${HOME}``-relative glob of directories each named for a version,
+        tried before ``version_file``. The newest whose whole name is a
+        version wins; a per-commit build folder never matches. ``""`` when
+        the agent keeps none.
     """
 
     agent: str
     command: tuple[str, ...] = ()
     homes: tuple[str, ...] = ()
+    windows_homes: tuple[str, ...] = ()
     version_file: str = ""
     version_key: str = "version"
+    version_dir: str = ""
 
 
 AGENT_PROBES: tuple[AgentProbe, ...] = (
-    AgentProbe("claude", ("claude", "--version"), (".claude",)),
-    AgentProbe("codex", ("codex", "--version"), (".codex",)),
-    AgentProbe("cursor-cli", ("cursor-agent", "--version"), (".cursor", ".config/cursor")),
+    AgentProbe(
+        "claude",
+        ("claude", "--version"),
+        (".claude",),
+        windows_homes=("%USERPROFILE%/.claude", "%APPDATA%/Claude", "%LOCALAPPDATA%/Claude"),
+    ),
+    AgentProbe(
+        "codex",
+        ("codex", "--version"),
+        (".codex",),
+        windows_homes=(
+            "%USERPROFILE%/.codex",
+            "%LOCALAPPDATA%/Packages/OpenAI.Codex_2p2nqsd0c76g0",
+        ),
+    ),
+    AgentProbe(
+        "cursor-cli",
+        ("cursor-agent", "--version"),
+        (".cursor", ".config/cursor"),
+        # ``%APPDATA%/cursor`` is Cursor IDE's ``%APPDATA%/Cursor``: Windows
+        # paths ignore case.
+        windows_homes=("%USERPROFILE%/.cursor",),
+    ),
     AgentProbe(
         "cursor-ide",
         (),
         (".cursor-server",),
+        windows_homes=("%APPDATA%/Cursor",),
         version_file=".cursor-server/bin/*/product.json",
     ),
-    AgentProbe("gemini", ("gemini", "--version"), (".gemini",)),
+    AgentProbe(
+        "gemini",
+        ("gemini", "--version"),
+        (".gemini",),
+        windows_homes=("%USERPROFILE%/.gemini",),
+    ),
     AgentProbe(
         "antigravity-cli",
         ("agy", "--version"),
         (".gemini/antigravity-cli", ".gemini/config"),
+        windows_homes=("%USERPROFILE%/.gemini/antigravity-cli", "%USERPROFILE%/.gemini/config"),
     ),
     AgentProbe(
         "antigravity-ide",
         (),
         (".gemini/antigravity",),
+        windows_homes=("%USERPROFILE%/.gemini/antigravity", "%APPDATA%/Antigravity"),
         version_file=".antigravity-server/bin/*/product.json",
-        # ``version`` there is the VS Code release Antigravity forks.
+        # ``version`` there is the VS Code release Antigravity 1 forks.
         version_key="ideVersion",
+        # Antigravity 2 is no VS Code fork: ``bin/<version>/language_server``.
+        version_dir=".antigravity-server/bin/*",
     ),
     AgentProbe(
         "grok",
         ("grok", "--version"),
         (".grok",),
+        windows_homes=("%USERPROFILE%/.grok", "%USERPROFILE%/.grokbot", "%APPDATA%/Grok Bot"),
         version_file=".grok/version.json",
     ),
-    AgentProbe("pi", ("pi", "--version"), (".pi",)),
+    AgentProbe("pi", ("pi", "--version"), (".pi",), windows_homes=("%USERPROFILE%/.pi",)),
     AgentProbe(
         "opencode",
         ("opencode", "--version"),
         (".local/share/opencode", ".config/opencode", ".local/state/opencode"),
     ),
-    AgentProbe("vscode", ("code", "--version"), (".config/Code",)),
-    AgentProbe("windsurf", (), (".codeium/windsurf",)),
+    AgentProbe(
+        "vscode",
+        ("code", "--version"),
+        (".config/Code",),
+        windows_homes=("%APPDATA%/Code", "%USERPROFILE%/.vscode", "%USERPROFILE%/.vscode-shared"),
+    ),
+    AgentProbe(
+        "windsurf",
+        (),
+        (".codeium/windsurf",),
+        # Devin Desktop replaced the Windsurf IDE and keeps its folders beside the IDE's.
+        windows_homes=(
+            "%USERPROFILE%/.codeium/windsurf",
+            "%USERPROFILE%/.windsurf",
+            "%USERPROFILE%/.devin",
+            "%APPDATA%/Windsurf",
+            "%APPDATA%/Devin",
+        ),
+    ),
 )
 """Per-agent version and home probes, in catalogue order."""
 
@@ -210,8 +288,9 @@ def _tokenize_path(path: pathlib.Path | str) -> str:
     """Replace the real home directory with a ``${HOME}`` token.
 
     Manifests are committed, so a local absolute path in one is a privacy leak
-    and a portability bug at once. Every path that reaches a manifest passes
-    through here.
+    and a portability bug at once. Home-relative paths reach a manifest through
+    here; Windows-side paths are spelled by
+    :func:`agentgrep.wsl.display_host_path` (see :func:`_path_token`).
 
     Parameters
     ----------
@@ -289,8 +368,8 @@ def _read_installed_version(probe: AgentProbe) -> tuple[str, str]:
     Returns
     -------
     tuple[str, str]
-        ``(version, source)`` where source is ``cli``, ``version_file``, or
-        ``unknown``.
+        ``(version, source)`` where source is ``cli``, ``version_dir``,
+        ``version_file``, or ``unknown``.
     """
     executable = shutil.which(probe.command[0]) if probe.command else None
     if executable is not None and pathlib.Path(executable).is_relative_to(WINDOWS_MOUNT):
@@ -313,6 +392,17 @@ def _read_installed_version(probe: AgentProbe) -> tuple[str, str]:
             if match is not None:
                 return match.group(0), "cli"
 
+    if probe.version_dir:
+        builds = [
+            build
+            for build in pathlib.Path.home().glob(probe.version_dir)
+            if build.is_dir() and _VERSION_RE.fullmatch(build.name)
+        ]
+        if builds:
+            # Not by mtime: a log written into an older build folder would win.
+            newest = max(builds, key=lambda build: [int(n) for n in re.findall(r"\d+", build.name)])
+            return newest.name, "version_dir"
+
     if probe.version_file:
         matches = sorted(pathlib.Path.home().glob(probe.version_file), key=_mtime)
         candidate = matches[-1] if matches else None
@@ -330,12 +420,13 @@ def _read_installed_version(probe: AgentProbe) -> tuple[str, str]:
 
 
 def _discovered_sources(agent: str) -> dict[str, list[pathlib.Path]]:
-    """Group discovered source paths by catalogue ``store_id``.
+    """Group discovered source paths by runtime store key.
 
     Uses agentgrep's own discovery rather than a private walk, so the manifest
     records what the shipped code actually finds. A store the catalogue names
-    but discovery never reaches therefore shows ``present = false`` — which is
-    exactly the gap worth recording.
+    but discovery never reaches therefore shows ``source_count = 0`` — which is
+    exactly the gap worth recording. Discovery also covers stores default
+    search skips, except ``private`` ones, which it never enumerates.
 
     Parameters
     ----------
@@ -345,22 +436,22 @@ def _discovered_sources(agent: str) -> dict[str, list[pathlib.Path]]:
     Returns
     -------
     dict[str, list[pathlib.Path]]
-        Mapping of store id to discovered paths, newest first.
+        Mapping of runtime store key to discovered paths, newest first.
     """
     try:
-        records = run_find_query(
+        handles = discover_sources(
             pathlib.Path.home(),
             (t.cast("AgentName", agent),),
-            pattern=None,
-            limit=None,
+            select_backends(),
+            include_non_default=True,
+            version_detail="none",
         )
     except ValueError:
         return {}
 
     grouped: dict[str, list[pathlib.Path]] = collections.defaultdict(list)
-    for record in records:
-        if record.store:
-            grouped[record.store].append(record.path)
+    for handle in handles:
+        grouped[handle.store].append(handle.path)
     for paths in grouped.values():
         paths.sort(key=_mtime, reverse=True)
     return dict(grouped)
@@ -473,7 +564,10 @@ def _sample_key_sets(paths: list[pathlib.Path]) -> tuple[str, dict[str, list[str
     """Collect per-discriminator key sets from a store's sources.
 
     Only key *names* are retained. Values are inspected solely to read the
-    discriminator, which is itself a schema token rather than user content.
+    discriminator. A key or discriminator value that does not read as a schema
+    name (see :data:`_SCHEMA_NAME_RE`) is left out, so a store that keys an
+    object by path or puts free text where a type would be cannot write that
+    text into a committed manifest.
 
     Parameters
     ----------
@@ -498,8 +592,8 @@ def _sample_key_sets(paths: list[pathlib.Path]) -> tuple[str, dict[str, list[str
     grouped: dict[str, set[str]] = collections.defaultdict(set)
     for record in records:
         value = record.get(discriminator) if discriminator else None
-        bucket = value if isinstance(value, str) else "*"
-        grouped[bucket].update(record.keys())
+        bucket = value if isinstance(value, str) and _SCHEMA_NAME_RE.fullmatch(value) else "*"
+        grouped[bucket].update(key for key in record if _SCHEMA_NAME_RE.fullmatch(key))
     return (
         discriminator,
         {key: sorted(value) for key, value in sorted(grouped.items())},
@@ -510,8 +604,12 @@ def _sample_key_sets(paths: list[pathlib.Path]) -> tuple[str, dict[str, list[str
 def _sqlite_schema(path: pathlib.Path) -> dict[str, list[str]]:
     """Read table and column names from a SQLite file, read-only.
 
-    Opened through a ``file:`` URI in ``mode=ro`` so an observation can never
-    write, checkpoint, or upgrade a live agent database.
+    Opened through a ``file:`` URI with ``mode=ro`` and ``immutable=1``.
+    ``immutable=1`` keeps an observation from writing the ``-wal`` and
+    ``-shm`` files a plain ``mode=ro`` open creates beside a WAL database;
+    ``mode=ro`` keeps a path that vanished since discovery from being created
+    empty. The schema comes from the main file alone, so a table or column
+    still in a live writer's WAL is missed until the writer checkpoints it.
 
     Parameters
     ----------
@@ -523,7 +621,7 @@ def _sqlite_schema(path: pathlib.Path) -> dict[str, list[str]]:
     dict[str, list[str]]
         Mapping of table name to column names. Empty when unreadable.
     """
-    uri = f"file:{path}?mode=ro"
+    uri = f"{path.absolute().as_uri()}?mode=ro&immutable=1"
     schema: dict[str, list[str]] = {}
     try:
         with sqlite3.connect(uri, uri=True, timeout=5.0) as connection:
@@ -541,7 +639,7 @@ def _sqlite_schema(path: pathlib.Path) -> dict[str, list[str]]:
 
 
 def _claimed_prefixes(agent: str) -> list[str]:
-    """Return the ``${HOME}``-relative path prefixes the catalogue claims.
+    """Return every path pattern the catalogue gives an agent's stores.
 
     Parameters
     ----------
@@ -551,10 +649,14 @@ def _claimed_prefixes(agent: str) -> list[str]:
     Returns
     -------
     list[str]
-        Tokenized path patterns from every descriptor for this agent.
+        Each descriptor's pattern and its platform variants, so a Windows-side
+        path is claimed by the ``%USERPROFILE%`` form that names it.
     """
     return [
-        descriptor.path_pattern for descriptor in CATALOG.stores if str(descriptor.agent) == agent
+        pattern
+        for descriptor in CATALOG.stores
+        if str(descriptor.agent) == agent
+        for pattern in (descriptor.path_pattern, *descriptor.platform_variants.values())
     ]
 
 
@@ -565,31 +667,112 @@ def _encoded_home_re() -> re.Pattern[str]:
     ``-home-user-work-repo`` for Claude Code, ``home-user-work-repo`` and
     ``%2Fhome%2Fuser%2Fwork%2Frepo`` for Grok. Such a name carries the
     username even after :func:`_tokenize_path` has replaced the home prefix.
+    A Windows-side app that reaches the home through the ``wsl.localhost``
+    share would quote it with ``%5C`` instead.
 
     Returns
     -------
     re.Pattern[str]
-        Pattern matching the dashed and URL-encoded forms of the home path.
+        Pattern matching the dashed and URL-encoded forms of the home path, in
+        any letter case.
     """
     home = str(pathlib.Path.home()).strip("/")
     dashed = re.escape(home.replace("/", "-"))
     url = re.escape("%2F" + home.replace("/", "%2F"))
-    return re.compile(rf"(?:^|-){dashed}(?:-|$)|{url}(?:%2F|$)", re.IGNORECASE)
+    backslash_url = re.escape("%5C" + home.replace("/", "%5C"))
+    return re.compile(
+        rf"(?:^|-){dashed}(?:-|$)|{url}(?:%2F|$)|{backslash_url}(?:%5C|$)",
+        re.IGNORECASE,
+    )
+
+
+def _account_re() -> re.Pattern[str]:
+    """Match a segment that names the Linux home or a Windows profile.
+
+    The Linux home matches in the encodings :func:`_encoded_home_re` covers.
+    A Windows profile name matches as written, dashed, or URL-quoted, either
+    after ``Users-``, ``Users%5C`` or ``Users%2F`` or as the whole segment, so
+    ``C--Users-<name>-work``, ``C%3A%5CUsers%5C<name>`` and a folder named
+    ``<name>`` all match, for every profile, not only the one being walked.
+    Letter case is ignored throughout.
+
+    Returns
+    -------
+    re.Pattern[str]
+        Pattern to search each path segment with.
+    """
+    forms = sorted(
+        {
+            form
+            for name in wsl.known_profile_names()
+            for form in (name, *wsl.encoded_account_forms(name))
+            if form
+        },
+        key=len,
+        reverse=True,
+    )
+    alternatives = [_encoded_home_re().pattern, re.escape(wsl.USERNAME)]
+    if forms:
+        names = "|".join(re.escape(form) for form in forms)
+        alternatives.append(
+            rf"(?:(?<=Users-)|(?<=Users%5C)|(?<=Users%2F))(?:{names})(?![A-Za-z0-9])"
+            rf"|^(?:{names})$",
+        )
+    return re.compile(
+        "|".join(f"(?:{alternative})" for alternative in alternatives),
+        re.IGNORECASE,
+    )
+
+
+def _redact_accounts(token: str, accounts: re.Pattern[str]) -> str:
+    """Replace each segment after the root that names an account.
+
+    Parameters
+    ----------
+    token : str
+        Path spelled from ``${HOME}`` or a Windows variable.
+    accounts : re.Pattern[str]
+        Pattern from :func:`_account_re`.
+
+    Returns
+    -------
+    str
+        The path with each such segment as ``<encoded_project>``.
+
+    Examples
+    --------
+    >>> import re
+    >>> _redact_accounts("${HOME}/.agent/C--Users-bob-work", re.compile("bob"))
+    '${HOME}/.agent/<encoded_project>'
+    """
+    root, *rest = token.split("/")
+    return "/".join(
+        [root, *("<encoded_project>" if accounts.search(part) else part for part in rest)],
+    )
 
 
 def _unclaimed_entries(probe: AgentProbe, claimed: list[str]) -> list[dict[str, object]]:
-    """List paths under an agent home that no descriptor pattern mentions.
+    """List paths under an agent home that no descriptor pattern claims.
 
-    Matching is deliberately literal and generous: an entry counts as claimed
-    when its tokenized path appears as a substring of any descriptor pattern,
-    or vice versa. A generous test under-reports rather than crying wolf, and
-    an under-report is the safer failure for a signal a human triages.
+    An entry is claimed when a descriptor pattern accounts for it segment by
+    segment (see :func:`_segments_claim`), or starts with the literal head a
+    pattern has before its first wildcard. A pattern with no wildcard claims
+    through its segments alone, so it never claims a longer name. A pattern
+    that joins two paths with the word "and" claims through each.
+    Project-local rows (``<project_root>/...``) claim nothing here, since their
+    first segments match any directory.
 
     An unclaimed directory is listed once and never descended into. The names
     inside it — session ids, plugin names, telemetry files — identify
     instances on this machine rather than further gaps, and a committed
     manifest must not carry them. For the same reason a directory named after
     an encoded project path is listed as ``<encoded_project>``.
+
+    On WSL the agent's Windows-side homes are walked too, in every Windows
+    profile, and their entries print in ``%USERPROFILE%``, ``%APPDATA%`` or
+    ``%LOCALAPPDATA%`` form. A segment that names a Windows profile (dashed,
+    URL-quoted, or bare) or the Linux home prints as ``<encoded_project>``. A directory
+    that is another agent's home is left to that agent's walk.
 
     Parameters
     ----------
@@ -603,7 +786,14 @@ def _unclaimed_entries(probe: AgentProbe, claimed: list[str]) -> list[dict[str, 
     list[dict[str, object]]
         Sorted unclaimed entries carrying tokenized path and kind.
     """
-    claimed_text = "\n".join(claimed)
+    claimed = [part for pattern in claimed for part in pattern.split(" and ")]
+    spellings = [
+        segments
+        for pattern in claimed
+        for segments in _pattern_segments(pattern)
+        if not segments[0].startswith("<")
+        and not (len(segments) > 1 and _PROJECT_ROOT_RE.fullmatch(segments[1]))
+    ]
     # Expand ``{a,b}`` alternation before taking prefixes. Truncating at the
     # brace instead collapses a row like ``.../{settings*.json,keybindings.json}``
     # to the bare agent home, which then claims every entry underneath it and
@@ -613,19 +803,36 @@ def _unclaimed_entries(probe: AgentProbe, claimed: list[str]) -> list[dict[str, 
     # widest alternative truncates to the home itself, and a project-local row
     # like "${HOME}/<known_project_root>/.claude/..." that truncates to
     # "${HOME}/" and would claim every file the user owns.
-    roots = {_tokenize_path(pathlib.Path.home() / home).rstrip("/") for home in probe.homes}
+    homes = [pathlib.Path.home() / home for home in probe.homes]
+    if wsl.is_wsl():
+        homes += [
+            path for home in probe.windows_homes for path in wsl.host_display_candidates(home)
+        ]
+    roots = {_path_token(home).rstrip("/") for home in homes}
+    other_homes = {
+        _path_token(path)
+        for other in AGENT_PROBES
+        if other.agent != probe.agent
+        for path in (
+            *(pathlib.Path.home() / home for home in other.homes),
+            *(
+                path
+                for home in (other.windows_homes if wsl.is_wsl() else ())
+                for path in wsl.host_display_candidates(home)
+            ),
+        )
+    }
     prefixes = [
         prefix
         for pattern in claimed
-        for expanded in _expand_braces(pattern)
-        if (prefix := _strip_pattern(expanded)) != "\x00"
+        for expanded in _expand_braces(_root_alternatives(pattern)[0])
+        if (prefix := _strip_pattern(expanded)) not in {"\x00", expanded}
         and any(prefix.startswith(f"{root}/") and prefix.rstrip("/") != root for root in roots)
     ]
 
-    encoded_home = _encoded_home_re()
+    accounts = _account_re()
     entries: list[dict[str, object]] = []
-    for home in probe.homes:
-        root = pathlib.Path.home() / home
+    for root in homes:
         if not root.is_dir():
             continue
         unclaimed_dirs: list[pathlib.Path] = []
@@ -634,20 +841,26 @@ def _unclaimed_entries(probe: AgentProbe, claimed: list[str]) -> list[dict[str, 
             for candidate in sorted(root.glob(pattern)):
                 if any(candidate.is_relative_to(parent) for parent in unclaimed_dirs):
                     continue
-                token = _tokenize_path(candidate)
+                token = _path_token(candidate)
                 leaf = candidate.name
-                if _UNCLAIMED_NOISE.search(leaf):
+                if _UNCLAIMED_NOISE.search(leaf) and not candidate.is_dir():
                     continue
-                if leaf in claimed_text or token in claimed_text:
+                if token in other_homes:
+                    unclaimed_dirs.append(candidate)
+                    continue
+                is_dir = candidate.is_dir()
+                if any(_segments_claim(token, segments, is_dir=is_dir) for segments in spellings):
                     continue
                 if any(token.startswith(prefix) for prefix in prefixes):
                     continue
-                is_dir = candidate.is_dir()
                 if is_dir:
                     unclaimed_dirs.append(candidate)
-                if encoded_home.search(leaf):
-                    token = f"{token.rsplit('/', 1)[0]}/<encoded_project>"
-                entries.append({"path_pattern": token, "kind": "dir" if is_dir else "file"})
+                entries.append(
+                    {
+                        "path_pattern": _redact_accounts(token, accounts),
+                        "kind": "dir" if is_dir else "file",
+                    },
+                )
     seen: set[str] = set()
     unique: list[dict[str, object]] = []
     for entry in entries:
@@ -659,18 +872,20 @@ def _unclaimed_entries(probe: AgentProbe, claimed: list[str]) -> list[dict[str, 
     return unique
 
 
-_ENV_HEAD_RE = re.compile(r"\$\{[A-Z_]+ or (\$\{HOME\}[^}]*)\}")
 _BRACE_GROUP_RE = re.compile(r"(?<!\$)\{([^{}]*)\}")
-_DATE_PLACEHOLDER_RE = re.compile(r"(?<=/)(?:YYYY|MM|DD)(?=/)")
-"""A date placeholder occupying a whole path segment.
+_DATE_PLACEHOLDER = r"(?:YYYY|MM|DD|hh|mm|ss)"
+_DATE_RUN_RE = re.compile(
+    rf"(?<![A-Za-z]){_DATE_PLACEHOLDER}(?:[-T:_.]?{_DATE_PLACEHOLDER})*(?![A-Za-z])"
+)
+"""A run of date and time placeholders, alone in a segment or inside a name.
 
-Anchored to segment boundaries on purpose: a bare ``ss`` alternative matches
-inside ``sessions`` and truncates the prefix mid-word.
+Bounded by non-letters on purpose: a bare ``ss`` matches inside ``sessions``.
 """
+_PROJECT_ROOT_RE = re.compile(r"<[^>]*>")
 
 
 def _expand_braces(pattern: str) -> list[str]:
-    """Expand one ``{a,b}`` alternation group into separate patterns.
+    """Expand every ``{a,b}`` alternation group into separate patterns.
 
     Descriptor rows fold sibling files into one row with brace alternation.
     Each alternative is a distinct claim, so the prefix test has to see them
@@ -685,12 +900,15 @@ def _expand_braces(pattern: str) -> list[str]:
     Returns
     -------
     list[str]
-        One pattern per alternative, or the input unchanged when it has none.
+        One pattern per combination of alternatives, or the input unchanged
+        when it has none.
 
     Examples
     --------
     >>> _expand_braces("${HOME}/.codex/{config.toml,*.toml}")
     ['${HOME}/.codex/config.toml', '${HOME}/.codex/*.toml']
+    >>> _expand_braces("${HOME}/{a,b}/{c,d}")
+    ['${HOME}/a/c', '${HOME}/a/d', '${HOME}/b/c', '${HOME}/b/d']
     >>> _expand_braces("${HOME}/.claude/history.jsonl")
     ['${HOME}/.claude/history.jsonl']
     """
@@ -698,11 +916,15 @@ def _expand_braces(pattern: str) -> list[str]:
     if match is None:
         return [pattern]
     head, tail = pattern[: match.start()], pattern[match.end() :]
-    return [f"{head}{option}{tail}" for option in match.group(1).split(",")]
+    return [
+        expanded
+        for option in match.group(1).split(",")
+        for expanded in _expand_braces(f"{head}{option}{tail}")
+    ]
 
 
 def _strip_pattern(pattern: str) -> str:
-    r"""Return the literal ``${HOME}``-rooted prefix of a descriptor pattern.
+    r"""Return the literal prefix of a descriptor pattern, from ``${HOME}`` or a Windows variable.
 
     Descriptor patterns carry an ``${ENV or ${HOME}/x}`` head that names the
     environment override before the default root, then a ``<token>`` or glob
@@ -719,7 +941,8 @@ def _strip_pattern(pattern: str) -> str:
     Returns
     -------
     str
-        Literal ``${HOME}``-rooted prefix, or a sentinel matching nothing.
+        Literal prefix rooted at ``${HOME}``, ``%USERPROFILE%``, ``%APPDATA%``
+        or ``%LOCALAPPDATA%``, or a sentinel matching nothing.
 
     Examples
     --------
@@ -727,13 +950,17 @@ def _strip_pattern(pattern: str) -> str:
     '${HOME}/.grok/sessions/'
     >>> _strip_pattern("${GROK_HOME or ${HOME}/.grok}/logs/unified.jsonl")
     '${HOME}/.grok/logs/unified.jsonl'
-    >>> _strip_pattern("%APPDATA%/Code/User/globalStorage/state.vscdb")
+    >>> _strip_pattern("${HOME}/.codex/sessions/rollout-YYYY-MM-DDThh-mm-ss-<uuid>.jsonl")
+    '${HOME}/.codex/sessions/rollout-'
+    >>> _strip_pattern("%APPDATA%/Code/User/workspaceStorage/<hash>/state.vscdb")
+    '%APPDATA%/Code/User/workspaceStorage/'
+    >>> _strip_pattern("<project_root>/.codex/config.toml")
     '\x00'
     """
-    pattern = _ENV_HEAD_RE.sub(r"\1", pattern)
-    # Codex spells its date-sharded path with literal YYYY/MM/DD placeholders
-    # rather than <tokens>, so those are a third kind of wildcard to stop at.
-    date_stop = _DATE_PLACEHOLDER_RE.search(pattern)
+    pattern = _root_alternatives(pattern)[0]
+    # Date placeholders (``YYYY``, ``MM-DD``) are a wildcard too, as a whole
+    # segment or inside a name.
+    date_stop = _DATE_RUN_RE.search(pattern)
     stops = [
         pattern.find("<"),
         pattern.find("*"),
@@ -743,7 +970,7 @@ def _strip_pattern(pattern: str) -> str:
     cuts = [index for index in stops if index != -1]
     if cuts:
         pattern = pattern[: min(cuts)]
-    if not pattern.startswith("${HOME}"):
+    if not pattern.startswith(("${HOME}", "%USERPROFILE%", "%APPDATA%", "%LOCALAPPDATA%")):
         return "\x00"
     return pattern
 
@@ -779,6 +1006,276 @@ def _brace_group_index(pattern: str) -> int:
     return -1
 
 
+_SEGMENT_WILDCARD_RE = re.compile(rf"<[^>]*>|\*+|\?|{_DATE_RUN_RE.pattern}")
+_ENV_HEAD_ROOT_RE = re.compile(r"\$\{([A-Z_]+) or ((?:\$\{HOME\}|%[A-Z]+%|/)[^{}]*)\}")
+"""An innermost ``${VAR or <root>}`` head whose default is a home, Windows, or absolute root."""
+
+
+@functools.cache
+def _segment_regex(segment: str) -> re.Pattern[str]:
+    """Compile one descriptor path segment into a regex for one real path segment.
+
+    Parameters
+    ----------
+    segment : str
+        One ``/``-separated piece of a descriptor pattern.
+
+    Returns
+    -------
+    re.Pattern[str]
+        Regex to ``fullmatch`` against one real path segment. ``<token>``
+        matches one or more characters, ``*`` zero or more, ``?`` exactly
+        one, and a run of ``YYYY``, ``MM``, ``DD``, ``hh``, ``mm`` and ``ss``
+        placeholders matches digits, alone or inside a name. Everything else
+        is literal.
+
+    Examples
+    --------
+    >>> bool(_segment_regex("<session_uuid>.jsonl").fullmatch("a1b2.jsonl"))
+    True
+    >>> bool(_segment_regex("<session_uuid>.jsonl").fullmatch(".jsonl"))
+    False
+    >>> bool(_segment_regex("YYYY").fullmatch("2026"))
+    True
+    >>> bool(_segment_regex("rollout-YYYY-MM-DDThh-mm-ss-<id>.jsonl").fullmatch(
+    ...     "rollout-2026-12-13T09-30-00-a1.jsonl"))
+    True
+    >>> bool(_segment_regex("sessions").fullmatch("sessions"))
+    True
+    >>> [bool(_segment_regex("a?c").fullmatch(name)) for name in ("abc", "ac", "abbc")]
+    [True, False, False]
+    >>> bool(_segment_regex("*.json").fullmatch(".json"))
+    True
+    """
+    parts: list[str] = []
+    last = 0
+    for match in _SEGMENT_WILDCARD_RE.finditer(segment):
+        parts.append(re.escape(segment[last : match.start()]))
+        wildcard = match.group(0)
+        if wildcard == "?":
+            parts.append(".")
+        elif wildcard[0] == "<":
+            parts.append(".+")
+        elif wildcard[0] == "*":
+            parts.append(".*")
+        else:
+            parts.append(
+                re.sub(
+                    _DATE_PLACEHOLDER,
+                    lambda shard: r"\d{4}" if shard.group(0) == "YYYY" else r"\d{2}",
+                    re.escape(wildcard),
+                )
+            )
+        last = match.end()
+    parts.append(re.escape(segment[last:]))
+    return re.compile("".join(parts))
+
+
+def _root_alternatives(pattern: str) -> list[str]:
+    """Spell a pattern once for every root its ``${VAR or <root>}`` head can name.
+
+    A head resolves to its default root, or to the variable's value when the
+    variable is set, so both spellings are kept. Nested heads such as
+    ``${CODEX_SQLITE_HOME or ${CODEX_HOME or ${HOME}/.codex}}`` are reduced
+    innermost first, so an outer head's default can be an inner override.
+
+    Parameters
+    ----------
+    pattern : str
+        Descriptor path pattern.
+
+    Returns
+    -------
+    list[str]
+        Distinct spellings, the all-defaults one first.
+
+    Examples
+    --------
+    >>> import os
+    >>> from unittest import mock
+    >>> nested = "${CODEX_SQLITE_HOME or ${CODEX_HOME or ${HOME}/.codex}}/state_5.sqlite"
+    >>> with mock.patch.dict(os.environ, {}, clear=True):
+    ...     _root_alternatives(nested)
+    ['${HOME}/.codex/state_5.sqlite']
+    >>> with mock.patch.dict(os.environ, {"CODEX_HOME": "/srv/codex"}, clear=True):
+    ...     _root_alternatives(nested)
+    ['${HOME}/.codex/state_5.sqlite', '/srv/codex/state_5.sqlite']
+    >>> both = {"CODEX_HOME": "/srv/codex", "CODEX_SQLITE_HOME": "/srv/sqlite"}
+    >>> with mock.patch.dict(os.environ, both, clear=True):
+    ...     _root_alternatives(nested)
+    ['${HOME}/.codex/state_5.sqlite', '/srv/sqlite/state_5.sqlite', '/srv/codex/state_5.sqlite']
+    >>> with mock.patch.dict(os.environ, {"GROK_HOME": "/srv/grok"}, clear=True):
+    ...     _root_alternatives("${GROK_HOME or %USERPROFILE%/.grok}/config.toml")
+    ['%USERPROFILE%/.grok/config.toml', '/srv/grok/config.toml']
+    """
+    match = _ENV_HEAD_ROOT_RE.search(pattern)
+    if match is None:
+        return [pattern]
+    head, tail = pattern[: match.start()], pattern[match.end() :]
+    roots = [match.group(2)]
+    if override := os.environ.get(match.group(1)):
+        roots.append(_path_token(pathlib.Path(override)))
+    return list(
+        dict.fromkeys(
+            spelling for root in roots for spelling in _root_alternatives(f"{head}{root}{tail}")
+        )
+    )
+
+
+def _pattern_segments(pattern: str) -> list[tuple[str, ...]]:
+    """Split a descriptor pattern into path segments, once per spelling.
+
+    Parameters
+    ----------
+    pattern : str
+        Descriptor path pattern.
+
+    Returns
+    -------
+    list[tuple[str, ...]]
+        One segment tuple for every root spelling (see
+        :func:`_root_alternatives`) and every brace alternative.
+
+    Examples
+    --------
+    >>> import os
+    >>> from unittest import mock
+    >>> with mock.patch.dict(os.environ, {}, clear=True):
+    ...     _pattern_segments("${CODEX_HOME or ${HOME}/.codex}/{config,auth}.json")
+    [('${HOME}', '.codex', 'config.json'), ('${HOME}', '.codex', 'auth.json')]
+    """
+    return [
+        tuple(part for part in expanded.split("/") if part)
+        for spelling in _root_alternatives(pattern)
+        for expanded in _expand_braces(spelling)
+    ]
+
+
+def _segments_match(token: str, segments: tuple[str, ...]) -> bool:
+    """Return whether a path is the one a pattern names, segment for segment.
+
+    Parameters
+    ----------
+    token : str
+        Path spelled by :func:`_path_token`.
+    segments : tuple[str, ...]
+        One spelling of a pattern from :func:`_pattern_segments`.
+
+    Returns
+    -------
+    bool
+        ``True`` when every segment matches and the depths agree. A ``**``
+        segment matches whatever lies below it.
+
+    Examples
+    --------
+    >>> _segments_match("${HOME}/.claude/projects/-w/s.jsonl",
+    ...                 ("${HOME}", ".claude", "projects", "<p>", "<s>.jsonl"))
+    True
+    >>> _segments_match("${HOME}/.claude/projects/-w/s/subagents/a.jsonl",
+    ...                 ("${HOME}", ".claude", "projects", "<p>", "<s>.jsonl"))
+    False
+    >>> _segments_match("${HOME}/.claude/projects/s.jsonl",
+    ...                 ("${HOME}", ".claude", "projects", "<p>", "<s>.jsonl"))
+    False
+    >>> _segments_match("${HOME}/a/b/c", ("${HOME}", "a", "**"))
+    True
+    """
+    parts = [part for part in token.split("/") if part]
+    for index, part in enumerate(parts):
+        if index >= len(segments):
+            return False
+        if segments[index] == "**":
+            return True
+        if not _segment_regex(segments[index]).fullmatch(part):
+            return False
+    return len(parts) == len(segments)
+
+
+def _segments_claim(token: str, segments: tuple[str, ...], *, is_dir: bool) -> bool:
+    """Return whether a pattern accounts for a path found under an agent home.
+
+    Parameters
+    ----------
+    token : str
+        Path spelled by :func:`_path_token`.
+    segments : tuple[str, ...]
+        One spelling of a pattern from :func:`_pattern_segments`.
+    is_dir : bool
+        Whether the path is a directory.
+
+    Returns
+    -------
+    bool
+        ``True`` when the pattern names the path, names a directory the path
+        lies under, or, for a directory, names a path inside it. Each segment
+        must match whole: ``logs/mcp-extra.json`` does not account for
+        ``logs/mcp``.
+
+    Examples
+    --------
+    >>> spelling = ("${HOME}", ".a", "logs", "mcp-extra.json")
+    >>> _segments_claim("${HOME}/.a/logs", spelling, is_dir=True)
+    True
+    >>> _segments_claim("${HOME}/.a/logs/mcp", spelling, is_dir=True)
+    False
+    >>> _segments_claim("${HOME}/.a/logs", spelling, is_dir=False)
+    False
+    """
+    parts = [part for part in token.split("/") if part]
+    for index, part in enumerate(parts):
+        if index >= len(segments) or segments[index] == "**":
+            return True
+        if not _segment_regex(segments[index]).fullmatch(part):
+            return False
+    return is_dir or len(parts) == len(segments)
+
+
+def _path_token(path: pathlib.Path) -> str:
+    """Spell a real path the way descriptor patterns do.
+
+    :func:`_unclaimed_entries` writes the result into a manifest after
+    :func:`_redact_accounts` hides any segment that names a user account.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        Real path.
+
+    Returns
+    -------
+    str
+        ``%USERPROFILE%``, ``%APPDATA%`` or ``%LOCALAPPDATA%`` form for a
+        path in a Windows profile, the ``${HOME}`` form for one under the
+        home directory, and the path unchanged otherwise.
+    """
+    return wsl.display_host_path(path) or _tokenize_path(path)
+
+
+def _row_names(descriptor: StoreDescriptor, path: pathlib.Path) -> bool:
+    """Return whether a row's pattern or a platform variant names a discovered path.
+
+    Parameters
+    ----------
+    descriptor : StoreDescriptor
+        Catalogue row.
+    path : pathlib.Path
+        Discovered source path.
+
+    Returns
+    -------
+    bool
+        ``True`` when any spelling of any of the row's patterns matches the
+        whole path.
+    """
+    token = _path_token(path)
+    return any(
+        _segments_match(token, segments)
+        for pattern in (descriptor.path_pattern, *descriptor.platform_variants.values())
+        for segments in _pattern_segments(pattern)
+    )
+
+
 def observe_agent(probe: AgentProbe) -> dict[str, object] | None:
     """Build one agent's manifest payload from live disk.
 
@@ -800,6 +1297,22 @@ def observe_agent(probe: AgentProbe) -> dict[str, object] | None:
     if not version and not discovered and not on_disk:
         return None
 
+    # A source no sharing row names is counted as unattributed, never dropped.
+    rows_per_key = collections.Counter(
+        key for descriptor in descriptors for key in {spec.store for spec in descriptor.discovery}
+    )
+    named: dict[tuple[str, str], list[pathlib.Path]] = {}
+    unattributed: dict[str, int] = {}
+    for key, rows in rows_per_key.items():
+        if rows == 1:
+            continue
+        attributed: set[pathlib.Path] = set()
+        for descriptor in descriptors:
+            if key in {spec.store for spec in descriptor.discovery}:
+                own = [path for path in discovered.get(key, []) if _row_names(descriptor, path)]
+                named[descriptor.store_id, key] = own
+                attributed.update(own)
+        unattributed[key] = sum(path not in attributed for path in discovered.get(key, []))
     stores: list[dict[str, object]] = []
     for descriptor in descriptors:
         # A descriptor's ``store_id`` is the catalogue name; discovery emits an
@@ -808,7 +1321,11 @@ def observe_agent(probe: AgentProbe) -> dict[str, object] | None:
         # so the join has to go through the specs or every such store reads as
         # absent.
         runtime_keys = sorted({spec.store for spec in descriptor.discovery})
-        paths = [path for key in runtime_keys for path in discovered.get(key, [])]
+        paths = [
+            path
+            for key in runtime_keys
+            for path in named.get((descriptor.store_id, key), discovered.get(key, []))
+        ]
         entry: dict[str, object] = {
             "id": descriptor.store_id,
             "path_pattern": descriptor.path_pattern,
@@ -822,13 +1339,16 @@ def observe_agent(probe: AgentProbe) -> dict[str, object] | None:
         }
         if runtime_keys:
             entry["discovers_as"] = runtime_keys
-        if paths:
+        if leftover := sum(unattributed.get(key, 0) for key in runtime_keys):
+            entry["unattributed_sources"] = leftover
+        if paths and descriptor.store_id not in _USER_NAMED_KEY_STORES:
             discriminator, key_sets, sampled = _sample_key_sets(paths)
             if discriminator:
                 entry["discriminator"] = discriminator
             if key_sets:
                 entry["records_sampled"] = sampled
                 entry["record_keys"] = key_sets
+        if paths:
             sqlite_paths = [p for p in paths if p.suffix.lower() in {".db", ".sqlite", ".vscdb"}]
             if sqlite_paths:
                 schema = _sqlite_schema(sqlite_paths[0])
@@ -1017,6 +1537,10 @@ def diff_manifest(previous: dict[str, object], current: dict[str, object]) -> li
         elif new_count * 2 < old_count:
             # Files that move or are recompressed leave search with no schema change.
             lines.append(f"{store_id}: source_count {old_count} -> {new_count}, under half")
+        old_lost = int(t.cast("int", old.get("unattributed_sources", 0)))
+        new_lost = int(t.cast("int", new.get("unattributed_sources", 0)))
+        if old_lost != new_lost:
+            lines.append(f"{store_id}: unattributed_sources {old_lost} -> {new_lost}")
         old_key = old.get("discriminator")
         new_key = new.get("discriminator")
         if old_key != new_key:

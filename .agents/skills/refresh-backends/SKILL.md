@@ -29,8 +29,9 @@ means `--agent all`. "In scope" below means these agents.
 
 - Agent homes, `/mnt/c` included, are read-only: read files and run
   `--version`, never another client subcommand. No `HOME=` overrides.
-- No prompt text, PII, or real home paths anywhere: manifests use `${HOME}`
-  tokens, docs pages keep their existing `~/` form.
+- No prompt text, PII, or real home paths anywhere: manifests use `${HOME}`,
+  `%USERPROFILE%`, `%APPDATA%`, and `%LOCALAPPDATA%` tokens, docs pages keep
+  their existing `~/` form.
 - Never hand-edit a manifest, and never rewrite or delete one for a version
   that is no longer installed. One that already leaks a path is the user's
   call to scrub: report it.
@@ -122,7 +123,8 @@ Commit in this order, skipping a kind with nothing in it. Subjects stay at
    - Version changed, shape didn't: restamp only.
    - New unclaimed path: add a `catalog_only` row, or `private` when it
      holds credentials or keys. A new home directory for the agent also goes
-     in its `AgentProbe.homes` in `scripts/observe_stores.py`.
+     in its `AgentProbe.homes` in `scripts/observe_stores.py`, or in its
+     `windows_homes` when it is on the Windows side.
    - Changed discriminator, keys, tables, or columns in a store agentgrep
      reads: update the descriptor and adapter, add a redacted fixture under
      `tests/samples/<agent>/<store_id>/`, and show the new test failing
@@ -130,7 +132,11 @@ Commit in this order, skipping a kind with nothing in it. Subjects stay at
    - `source_count <old> -> <new>` on a store agentgrep reads means its
      files moved, were renamed, or were recompressed, and search lost them.
      Make discovery and the adapter follow them, or, when that needs a
-     design, list it first under what was left undone.
+     design, list it first under what was left undone. On a runtime store
+     several rows share, read `unattributed_sources` first.
+   - `unattributed_sources <old> -> <new>` on a runtime store several rows
+     share counts sources that no sharing row's pattern names. Correct the
+     pattern of the row that should name them.
    - New readable conversation store: give it the `primary_chat` or
      `supplementary_chat` role, never `prompt_history`, so default search
      does not open it.

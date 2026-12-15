@@ -30,6 +30,9 @@ if t.TYPE_CHECKING:
 TOOL_ARGUMENT_NAMES_STATE_KEY = "agentgrep.tool_argument_names"
 """Request-local FastMCP state key for caller-supplied tool argument names."""
 
+_CATALOGUE_TOOLS: frozenset[str] = frozenset({"list_stores"})
+"""Tools the response limit skips: their output is the shipped store catalogue."""
+
 _SENSITIVE_ARG_NAMES: frozenset[str] = frozenset(
     {"terms", "pattern", "sample_text", "cursor"},
 )
@@ -161,7 +164,8 @@ class AgentgrepResponseLimitingMiddleware(ResponseLimitingMiddleware):
     Search results lose whole trailing records and retain structured lifecycle
     evidence. Other oversized results, or a search envelope that cannot fit
     even without records, become bounded MCP errors because FastMCP's generic
-    truncation removes structured content.
+    truncation removes structured content. The store catalogue is returned
+    whole.
     """
 
     def _truncate_to_result(
@@ -218,6 +222,8 @@ class AgentgrepResponseLimitingMiddleware(ResponseLimitingMiddleware):
         """Fit search records semantically before the generic text fallback."""
         result = await call_next(context)
         if self.tools is not None and context.message.name not in self.tools:
+            return result
+        if context.message.name in _CATALOGUE_TOOLS:
             return result
         if _tool_result_size(result) <= self.max_size:
             return result

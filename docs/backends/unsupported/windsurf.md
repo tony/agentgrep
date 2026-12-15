@@ -27,8 +27,8 @@ default search.
 ```{storage:agent} windsurf
 ```
 
-All rows are catalog-only: agentgrep documents *where* the data lives
-but does not parse it.
+All rows are catalog-only or private: agentgrep documents *where* the data
+lives but does not parse it.
 
 ## Record schemas
 
@@ -61,20 +61,35 @@ is unsupported.
 Each entry brackets a change between the observation that first saw it and
 the last one that did not; see {ref}`storage-observations`.
 
+### Observed 2026-12-13
+
+The observer reads no version for Windsurf, so this entry is bracketed by
+date: seen 2026-12-13, absent 2026-10-25. Neither WSL remote-server folder
+holds a `bin/` build, so no build version could be read. Nothing in the
+catalogued `cascade/`, `implicit/`, `brain/`, and `memories/` directories was
+written after 2026-10-25: their newest file is dated 2026-02-19 under
+`~/.codeium/windsurf` and 2026-06-21 in the Windows profile's copy.
+
+- Devin Desktop's `.devin` folder holds a `.devin-argv-precopy`, dated
+  2026-06-21, beside its `argv.json`; the 2026-10-25 listing missed it. The
+  catalogue names it, the IDE's `.windsurf` folder, the two apps' Electron
+  profiles and editor state under `%APPDATA%`, and the Cascade working folders
+  in `.codeium/windsurf`. None of it is searched.
+
 ### Observed 2026-10-25
 
 The observer reads no version for Windsurf, so this entry is bracketed by
 date: seen 2026-10-25, absent 2026-08-08. The WSL remote-server builds report
 Windsurf 2.3.15 (`.windsurf-server`) and 3.2.23 (`.devin-server`). No store
 changed: the newest file in the catalogued `cascade/`, `implicit/`, `brain/`,
-and `memories/` directories is dated 2026-02-19, before either build was
-installed, so no build is stamped.
+and `memories/` directories under `~/.codeium/windsurf` is dated 2026-02-19,
+before either build was installed, so no build is stamped.
 
 - The Windows install directory now holds Devin Desktop, whose `product.json`
   reports Windsurf 3.2.23 and the data folder `.devin`. That folder holds an
-  `argv.json` and nothing else, and its Electron data directory holds browser
-  caches and web storage, with no conversation store found. A `.devin-migration-failed-Devin` marker
-  sits beside it. agentgrep has no Devin backend, so nothing there is
-  searched.
+  `argv.json` and a `.devin-argv-precopy`, and its Electron data directory
+  holds browser caches and web storage, with no conversation store found. A
+  `.devin-migration-failed-Devin` marker sits beside it. agentgrep has no
+  Devin backend, so nothing there is searched.
 - The manifest is rewritten at the same unversioned name, so it lists each
   unclaimed directory once instead of the names inside it.

@@ -10,7 +10,7 @@ database remains best-effort because its schema is not public.
 
 Base path: `~/.gemini/antigravity-cli` (no observed env override).
 
-`observed_version`: `agy v1.4.7` (observed 2026-10-25).
+`observed_version`: `agy v1.5.30` (observed 2026-12-13).
 
 Antigravity CLI is a separate backend from Gemini CLI even though both
 store data under `~/.gemini`.
@@ -121,6 +121,18 @@ Antigravity conversations without telling you the exact build.
 
 Each entry brackets a change between the observation that first saw it and
 the last one that did not; see {ref}`storage-observations`.
+
+### 1.5.30
+
+Seen in 1.5.30 (2026-12-13); absent in 1.4.7 (2026-10-25).
+
+- No conversation store changed shape.
+- `worktrees/` appears, one directory per worktree holding small scratch
+  files, catalogued as {storage:storeref}`antigravity-cli.worktrees`.
+- `~/.gemini/config/node_modules/sidecar_sdk` and an empty
+  `~/.gemini/config/sidecars/` appear, both created on 2026-12-03, the day
+  Antigravity 2 was installed. They are catalogued as
+  {storage:storeref}`antigravity-cli.sidecar_sdk`.
 
 ### 1.4.7
 

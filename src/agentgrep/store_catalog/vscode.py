@@ -11,7 +11,7 @@ from agentgrep.stores import (
     StoreRole,
 )
 
-_VSCODE_OBSERVED_VERSION = "VS Code 1.143.0"
+_VSCODE_OBSERVED_VERSION = "VS Code 1.149.1"
 """App version the VS Code rows below were verified against.
 
 The observation date lives in ``observed_at`` alone. Repeating it here
@@ -180,6 +180,171 @@ _VSCODE_STORES: tuple[StoreDescriptor, ...] = (
             "(see ADR 0001)."
         ),
         distinguishes_from=("vscode.inline_history",),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="vscode",
+        store_id="vscode.desktop_profile",
+        role=StoreRole.CACHE,
+        format=StoreFormat.OPAQUE,
+        path_pattern=(
+            "${HOME}/.config/Code/{Cache,Code Cache,Crashpad,DawnGraphiteCache,"
+            "DawnWebGPUCache,GPUCache,Local Storage,Network,Service Worker,"
+            "Session Storage,Shared Dictionary,VideoDecodeStats,WebStorage,"
+            "blob_storage,shared_proto_db,DIPS,Local State,Preferences,SharedStorage}"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Code/{Cache,Code Cache,Crashpad,DawnGraphiteCache,"
+                "DawnWebGPUCache,GPUCache,Local Storage,Network,Service Worker,"
+                "Session Storage,Shared Dictionary,VideoDecodeStats,WebStorage,"
+                "blob_storage,shared_proto_db,DIPS,Local State,Preferences,SharedStorage}"
+            )
+        },
+        observed_version=_VSCODE_OBSERVED_VERSION,
+        observed_at=_VSCODE_OBSERVED_AT,
+        schema_notes=(
+            "VS Code's desktop app. Electron's Chromium profile: caches (`Cache`, "
+            "`Code Cache`, `GPUCache`, and the Dawn and shader caches), `Local "
+            "Storage`, `Session Storage`, `Network` (cookies), `Local State`, and "
+            "`Preferences`. Cookies and web storage can hold sign-in tokens, so it is "
+            "documented and never enumerated."
+        ),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="vscode",
+        store_id="vscode.workbench_state",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern=(
+            "${HOME}/.config/Code/{Backups,CachedConfigurations,CachedData,"
+            "CachedExtensionVSIXs,CachedProfilesData,Workspaces,logs,"
+            "languagepacks.json,User/History,User/profiles,User/snippets,User/sync}"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Code/{Backups,CachedConfigurations,CachedData,"
+                "CachedExtensionVSIXs,CachedProfilesData,Workspaces,logs,"
+                "languagepacks.json,User/History,User/profiles,User/snippets,User/sync}"
+            )
+        },
+        observed_version=_VSCODE_OBSERVED_VERSION,
+        observed_at=_VSCODE_OBSERVED_AT,
+        schema_notes=(
+            "The editor's own state: unsaved-file backups, cached configurations, "
+            "extension packages and profile data, workspaces, logs, language packs, "
+            "profiles, snippets, settings sync, and `User/History`, the editor's "
+            "local history of file edits rather than chat. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="vscode",
+        store_id="vscode.user_settings",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern=(
+            "${HOME}/.config/Code/User/{settings.json,keybindings.json,mcp.json,"
+            "chatLanguageModels.json,agent-sessions.code-workspace}"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Code/User/{settings.json,keybindings.json,mcp.json,"
+                "chatLanguageModels.json,agent-sessions.code-workspace}"
+            )
+        },
+        observed_version=_VSCODE_OBSERVED_VERSION,
+        observed_at=_VSCODE_OBSERVED_AT,
+        schema_notes=(
+            "User settings, key bindings, MCP server configuration, chat language "
+            "model settings, and the workspace file agent sessions open. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="vscode",
+        store_id="vscode.machine_id",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.TEXT,
+        path_pattern="${HOME}/.config/Code/machineid",
+        platform_variants={"win32": "%APPDATA%/Code/machineid"},
+        observed_version=_VSCODE_OBSERVED_VERSION,
+        observed_at=_VSCODE_OBSERVED_AT,
+        schema_notes="Per-install identifier. Documented but never enumerated.",
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="vscode",
+        store_id="vscode.agent_host",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern="${HOME}/.config/Code/agent-host/",
+        platform_variants={"win32": "%APPDATA%/Code/agent-host/"},
+        observed_version=_VSCODE_OBSERVED_VERSION,
+        observed_at=_VSCODE_OBSERVED_AT,
+        schema_notes=(
+            "The agent host's endpoint registry, "
+            "`local-endpoint/entries/<entry>.json`, whose entries carry an endpoint, "
+            "a process id, and a connection token. Documented but never enumerated."
+        ),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="vscode",
+        store_id="vscode.user_folder",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="%USERPROFILE%/.vscode/{argv.json,extensions/}",
+        platform_variants={"win32": "%USERPROFILE%/.vscode/{argv.json,extensions/}"},
+        observed_version=_VSCODE_OBSERVED_VERSION,
+        observed_at=_VSCODE_OBSERVED_AT,
+        schema_notes=(
+            "VS Code's own folder in the Windows profile: the Electron launch flags in "
+            "`argv.json`, with the crash reporter's install id, and installed "
+            "`extensions`. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="vscode",
+        store_id="vscode.shared_storage",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.SQLITE,
+        path_pattern="%USERPROFILE%/.vscode-shared/sharedStorage/",
+        platform_variants={"win32": "%USERPROFILE%/.vscode-shared/sharedStorage/"},
+        observed_version=_VSCODE_OBSERVED_VERSION,
+        observed_at=_VSCODE_OBSERVED_AT,
+        schema_notes=(
+            "Storage VS Code shares across windows: a `state.vscdb` whose `ItemTable` "
+            "holds `secret://` keys beside chat and history state. Documented but never "
+            "enumerated."
+        ),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="vscode",
+        store_id="vscode.cli_data",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="%USERPROFILE%/.vscode/cli/",
+        platform_variants={"win32": "%USERPROFILE%/.vscode/cli/"},
+        observed_version=_VSCODE_OBSERVED_VERSION,
+        observed_at=_VSCODE_OBSERVED_AT,
+        schema_notes=(
+            "The `code` CLI's data folder: its tunnel and server state, and its sign-in "
+            "token in `token.json` when no system keyring is available. Documented but "
+            "never enumerated."
+        ),
+        upstream_ref=("github.com/microsoft/vscode@b282b1ac/cli/src/auth.rs#L422-L433"),
         coverage=StoreCoverage.PRIVATE,
         search_by_default=False,
     ),

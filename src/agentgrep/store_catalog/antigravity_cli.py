@@ -11,7 +11,7 @@ from agentgrep.stores import (
     StoreRole,
 )
 
-_ANTIGRAVITY_CLI_OBSERVED_VERSION = "agy v1.4.7"
+_ANTIGRAVITY_CLI_OBSERVED_VERSION = "agy v1.5.30"
 """App version the antigravity-cli rows below were verified against.
 
 The observation date lives in ``observed_at`` alone. Repeating it here
@@ -361,6 +361,76 @@ _ANTIGRAVITY_CLI_STORES: tuple[StoreDescriptor, ...] = (
         schema_notes=(
             "A directory per installed plugin for the plugin's own state. Every one was empty when "
             "observed."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="antigravity-cli",
+        store_id="antigravity-cli.worktrees",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.TEXT,
+        path_pattern="${HOME}/.gemini/antigravity-cli/worktrees/<id>/",
+        observed_version=_ANTIGRAVITY_CLI_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_CLI_OBSERVED_AT,
+        schema_notes=(
+            "One directory per worktree id holding small scratch files (`tmp_load.txt`, "
+            "`tmp_save.txt`, `tmp_src.conf`). Not conversation content."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="antigravity-cli",
+        store_id="antigravity-cli.sidecar_sdk",
+        role=StoreRole.SOURCE_TREE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="${HOME}/.gemini/config/{node_modules,sidecars}/",
+        observed_version=_ANTIGRAVITY_CLI_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_CLI_OBSERVED_AT,
+        schema_notes=(
+            "`node_modules/sidecar_sdk`, the JavaScript SDK that sidecars load, and an empty "
+            "`sidecars/` directory. Both appeared on 2026-12-03 with the Antigravity 2 install, "
+            "which unpacks the same SDK under `~/.gemini/antigravity/lib/`. Shipped code, not "
+            "history."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="antigravity-cli",
+        store_id="antigravity-cli.conversation_summaries",
+        role=StoreRole.SUPPLEMENTARY_CHAT,
+        format=StoreFormat.SQLITE,
+        path_pattern="${HOME}/.gemini/antigravity-cli/conversation_summaries.db",
+        distinguishes_from=(
+            "antigravity-cli.conversations",
+            "antigravity-ide.conversation_summaries",
+        ),
+        observed_version=_ANTIGRAVITY_CLI_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_CLI_OBSERVED_AT,
+        schema_notes=(
+            "Plain SQLite with the same tables as "
+            "`antigravity-ide.conversation_summaries`: one `conversation_summaries` "
+            "row per conversation with title, preview, and a raw summary blob, "
+            "`conversation_parents`, and an FTS5 index `conversations_fts` over "
+            "chunks of conversations. "
+            "Not searched; search reads the conversations themselves."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="antigravity-cli",
+        store_id="antigravity-cli.projects",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern="${HOME}/.gemini/config/{projects/<id>.json,.migrated}",
+        observed_version=_ANTIGRAVITY_CLI_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_CLI_OBSERVED_AT,
+        schema_notes=(
+            "One JSON file per project with `id`, `name`, and `projectResources`, and "
+            "an empty `.migrated` marker. Not searched."
         ),
         coverage=StoreCoverage.CATALOG_ONLY,
         search_by_default=False,

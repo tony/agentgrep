@@ -317,6 +317,22 @@ async def test_client_accepts_truncated_structured_tool_as_error(
 
 
 @pytest.mark.slow
+async def test_list_stores_returns_the_whole_catalogue_past_the_limit() -> None:
+    """The store catalogue ships with the package, so no limit truncates it."""
+    from agentgrep.store_catalog import CATALOG
+
+    server = build_mcp_server()
+    _configured_response_limiter(server).max_size = _TEST_RESPONSE_LIMIT_BYTES
+
+    async with Client(server) as client:
+        result = await client.call_tool("list_stores", {}, raise_on_error=False)
+
+    assert result.is_error is False
+    assert isinstance(result.structured_content, dict)
+    assert result.structured_content["total"] == len(CATALOG.stores)
+
+
+@pytest.mark.slow
 async def test_client_accepts_semantically_truncated_search(
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,

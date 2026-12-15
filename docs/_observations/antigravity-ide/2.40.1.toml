@@ -1,0 +1,194 @@
+manifest_version = 1
+unclaimed = [
+    { path_pattern = "${HOME}/.gemini/antigravity/browserAllowlist.txt", kind = "file" },
+    { path_pattern = "${HOME}/.gemini/antigravity/code_tracker", kind = "dir" },
+    { path_pattern = "${HOME}/.gemini/antigravity/context_state", kind = "dir" },
+]
+
+[agent]
+id = "antigravity-ide"
+app_version = "2.40.1"
+version_source = "version_dir"
+
+[observation]
+observed_at = 2026-12-14
+platform = "linux"
+catalog_version = 48
+generator = "scripts/observe_stores.py"
+
+[[store]]
+id = "antigravity-ide.conversations"
+path_pattern = "${HOME}/.gemini/antigravity/conversations/<conversation_uuid>.pb"
+role = "primary_chat"
+format = "protobuf"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.implicit"
+path_pattern = "${HOME}/.gemini/antigravity/implicit/<conversation_uuid>.pb"
+role = "supplementary_chat"
+format = "protobuf"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.brain"
+path_pattern = "${HOME}/.gemini/antigravity/brain/**/*.md"
+role = "plan"
+format = "text"
+has_discovery = true
+source_count = 1
+discovers_as = [
+    "antigravity-ide.brain",
+]
+
+[[store]]
+id = "antigravity-ide.brain_resolved"
+path_pattern = "${HOME}/.gemini/antigravity/brain/<uuid>/task.md.resolved"
+role = "plan"
+format = "text"
+has_discovery = true
+source_count = 9
+discovers_as = [
+    "antigravity-ide.brain_resolved",
+]
+
+[[store]]
+id = "antigravity-ide.skills"
+path_pattern = "${HOME}/.gemini/antigravity/skills/**/*.md"
+role = "instruction"
+format = "md_frontmatter"
+has_discovery = true
+source_count = 52
+discovers_as = [
+    "antigravity-ide.skills",
+]
+
+[[store]]
+id = "antigravity-ide.user_settings"
+path_pattern = "${HOME}/.gemini/antigravity/user_settings.pb"
+role = "app_state"
+format = "protobuf"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.mcp_config"
+path_pattern = "${HOME}/.gemini/antigravity/mcp_config.json"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.server"
+path_pattern = "${HOME}/.antigravity-server/"
+role = "source_tree"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.cache"
+path_pattern = "${HOME}/.cache/antigravity/staging/"
+role = "cache"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.conversation_summaries"
+path_pattern = "${HOME}/.gemini/antigravity/conversation_summaries.db"
+role = "supplementary_chat"
+format = "sqlite"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.hub_summaries"
+path_pattern = "${HOME}/.gemini/antigravity/agyhub_summaries_proto.pb"
+role = "cache"
+format = "protobuf"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.state"
+path_pattern = "${HOME}/.gemini/antigravity/antigravity_state.pbtxt"
+role = "app_state"
+format = "text"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.runtime"
+path_pattern = "${HOME}/.gemini/antigravity/{bin,lib,builtin}/"
+role = "source_tree"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.runtime_state"
+path_pattern = "${HOME}/.gemini/antigravity/{crashes,daemon,sidecar_data}/"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.plugin_data"
+path_pattern = "${HOME}/.gemini/antigravity/plugin_data/<plugin>/"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.marketplaces"
+path_pattern = "${HOME}/.gemini/antigravity/cache/marketplaces/<marketplace>/"
+role = "cache"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.standalone_oauth"
+path_pattern = "${HOME}/.gemini/jetski-standalone-oauth-token"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.installation_id"
+path_pattern = "${HOME}/.gemini/antigravity/installation_id"
+role = "app_state"
+format = "text"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.desktop_profile"
+path_pattern = "%APPDATA%/Antigravity/{Cache,Code Cache,DawnGraphiteCache,DawnWebGPUCache,GPUCache,GPUPersistentCache,GrShaderCache,Local Storage,Network,Partitions,Session Storage,ShaderCache,Shared Dictionary,blob_storage,DIPS,Local State,Preferences}"
+role = "cache"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.desktop_identity"
+path_pattern = "%APPDATA%/Antigravity/{.updaterId,credential-user-scope}"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-ide.desktop_state"
+path_pattern = "%APPDATA%/Antigravity/{bin,logs,app_storage.json,lockfile,window_state.json,wsl_state.json,declarative_performance_observer.db}"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0

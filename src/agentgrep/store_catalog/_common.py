@@ -11,24 +11,27 @@ if t.TYPE_CHECKING:
     from agentgrep.stores import StoreDescriptor
 
 OBSERVED_AT = datetime.date(2026, 5, 17)
-_CATALOG_CAPTURED_AT = datetime.date(2026, 10, 25)
+_CATALOG_CAPTURED_AT = datetime.date(2026, 12, 14)
 
 # Every agent below was re-observed against its installed version on
-# 2026-10-25. The recorded shapes live in
+# 2026-12-13. The recorded shapes live in
 # ``docs/_observations/<agent>/<version>.toml``; re-run
 # ``scripts/observe_stores.py check --agent all`` to test these dates against
 # live disk rather than trusting them.
-_GROK_OBSERVED_AT = datetime.date(2026, 10, 25)
-_CLAUDE_OBSERVED_AT = datetime.date(2026, 10, 25)
-_CURSOR_IDE_OBSERVED_AT = datetime.date(2026, 10, 25)
-_PI_OBSERVED_AT = datetime.date(2026, 10, 25)
-_OPENCODE_OBSERVED_AT = datetime.date(2026, 10, 25)
-_ANTIGRAVITY_CLI_OBSERVED_AT = datetime.date(2026, 10, 25)
-_ANTIGRAVITY_IDE_OBSERVED_AT = datetime.date(2026, 10, 25)
-_GEMINI_OBSERVED_AT = datetime.date(2026, 10, 25)
-_CURSOR_CLI_OBSERVED_AT = datetime.date(2026, 10, 25)
-_CODEX_OBSERVED_AT = datetime.date(2026, 10, 25)
-_VSCODE_OBSERVED_AT = datetime.date(2026, 10, 25)
+_GROK_OBSERVED_AT = datetime.date(2026, 12, 13)
+_CURSOR_IDE_OBSERVED_AT = datetime.date(2026, 12, 13)
+_PI_OBSERVED_AT = datetime.date(2026, 12, 13)
+_OPENCODE_OBSERVED_AT = datetime.date(2026, 12, 13)
+_ANTIGRAVITY_CLI_OBSERVED_AT = datetime.date(2026, 12, 13)
+_GEMINI_OBSERVED_AT = datetime.date(2026, 12, 13)
+_CURSOR_CLI_OBSERVED_AT = datetime.date(2026, 12, 13)
+_VSCODE_OBSERVED_AT = datetime.date(2026, 12, 13)
+
+# Re-observed the next day: Claude Code and Antigravity updated after that
+# sweep, and a newly installed Codex plugin changed Codex's sample.
+_CLAUDE_OBSERVED_AT = datetime.date(2026, 12, 14)
+_ANTIGRAVITY_IDE_OBSERVED_AT = datetime.date(2026, 12, 14)
+_CODEX_OBSERVED_AT = datetime.date(2026, 12, 14)
 
 # Windsurf keeps its own date. Its newest build (2.3.15, read from the
 # remote server's product.json) wrote none of the catalogued data: the
@@ -71,30 +74,63 @@ def gemini_project_hash(project_root: pathlib.Path) -> str:
     return hashlib.sha256(str(project_root).encode("utf-8")).hexdigest()
 
 
-def with_windows_home_variants(stores: tuple[StoreDescriptor, ...]) -> tuple[StoreDescriptor, ...]:
+def with_windows_home_variants(
+    stores: tuple[StoreDescriptor, ...],
+    *,
+    under: str = "${HOME}",
+) -> tuple[StoreDescriptor, ...]:
     """Add a ``win32`` location to every home-relative row that has none.
 
     For agents that resolve their data directory from the user's home on
     Windows exactly as on Linux, the Windows location is the row's pattern with
-    ``%USERPROFILE%`` in place of ``${HOME}``. Rows that are not home-relative
-    (a project tree) keep no Windows variant.
+    ``%USERPROFILE%`` in place of ``${HOME}``. A pattern that joins paths with
+    the word "and" gets the Windows form of each path, except a path under
+    ``${HOME}/<known_project_root>``: that names a project tree, not a home
+    location, so a row with nothing else keeps no Windows variant. ``under``
+    limits the change to rows inside one home directory, for an agent whose
+    other home directories are Linux-only.
 
     Examples
     --------
     >>> from agentgrep.store_catalog import CATALOG
     >>> CATALOG.by_id("grok.config").platform_variants["win32"]
     '${GROK_HOME or %USERPROFILE%/.grok}/config.toml'
+    >>> CATALOG.by_id("codex.hooks").platform_variants["win32"]
+    '${CODEX_HOME or %USERPROFILE%/.codex}/hooks.json'
+    >>> "win32" in CATALOG.by_id("codex.project_config").platform_variants
+    False
+    >>> "win32" in CATALOG.by_id("cursor-cli.chats").platform_variants
+    False
+    >>> config = CATALOG.by_id("grok.config")
+    >>> named = config.model_copy(
+    ...     update={"platform_variants": {"win32": "%LOCALAPPDATA%/grok/config.toml"}}
+    ... )
+    >>> with_windows_home_variants((named,))[0].platform_variants["win32"]
+    '%LOCALAPPDATA%/grok/config.toml'
+    >>> project = config.model_copy(
+    ...     update={"path_pattern": "${HOME}/<known_project_root>/.grok/x", "platform_variants": {}}
+    ... )
+    >>> with_windows_home_variants((project,))[0].platform_variants
+    {}
+    >>> joined = config.model_copy(
+    ...     update={
+    ...         "path_pattern": "${HOME}/.grok/a and known project roots/b",
+    ...         "platform_variants": {},
+    ...     }
+    ... )
+    >>> with_windows_home_variants((joined,))[0].platform_variants["win32"]
+    '%USERPROFILE%/.grok/a and known project roots/b'
     """
-    return tuple(
-        store.model_copy(
-            update={
-                "platform_variants": {
-                    **store.platform_variants,
-                    "win32": store.path_pattern.replace("${HOME}", "%USERPROFILE%"),
-                },
-            },
+    varied: list[StoreDescriptor] = []
+    for store in stores:
+        windows = " and ".join(
+            part.replace("${HOME}", "%USERPROFILE%")
+            for part in store.path_pattern.split(" and ")
+            if "<known_project_root>" not in part
         )
-        if "${HOME}" in store.path_pattern and "win32" not in store.platform_variants
-        else store
-        for store in stores
-    )
+        if under in store.path_pattern and windows and "win32" not in store.platform_variants:
+            store = store.model_copy(
+                update={"platform_variants": {**store.platform_variants, "win32": windows}},
+            )
+        varied.append(store)
+    return tuple(varied)

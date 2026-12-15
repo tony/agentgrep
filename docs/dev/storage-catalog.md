@@ -62,11 +62,14 @@ root (Claude respects `CLAUDE_CONFIG_DIR`; Codex respects
 `GEMINI_CLI_HOME`). `platform_variants` records where the same store lives
 on another platform, keyed `"darwin"` or `"win32"`; Windows paths use
 `%USERPROFILE%`, `%APPDATA%`, and `%LOCALAPPDATA%`. For agents that resolve
-their directory from the user's home on Windows as on Linux (Gemini CLI, Grok,
-Pi, OpenCode, Antigravity CLI), `with_windows_home_variants` derives the
-`win32` path by putting `%USERPROFILE%` in place of `${HOME}`. On WSL,
-discovery reaches those `win32` locations through the Windows users mount, as
-described in {doc}`/backends/windows`.
+their directory from the user's home on Windows as on Linux (Claude Code,
+Codex, Cursor CLI, Gemini CLI, Antigravity CLI and IDE, Grok, Pi, OpenCode, and
+Windsurf), `with_windows_home_variants` derives the `win32` path by putting
+`%USERPROFILE%` in place of `${HOME}`; its `under` argument keeps it to the
+one home directory that moves with the agent. On WSL, discovery reads the
+Windows-side Claude Code, Codex, Cursor, VS Code, and ChatGPT stores through
+the Windows users mount, as described in {doc}`/backends/windows`; for the
+other agents the `win32` path is documentation.
 
 `format` names the on-disk encoding. {attr}`~agentgrep.stores.StoreFormat.LEVELDB`
 marks Chromium web storage (ChatGPT desktop's Local Storage), which agentgrep
@@ -130,7 +133,10 @@ carries a sqlite-vec `chunks_vec` table alongside `chunks_fts`; the
 Codeium and Windsurf trees carry an `embedding_database.sqlite` with
 `embeddings`, `snippets`, and `code_context_items`. These index the
 user's *source code*, not their prompts, so they are a privacy surface
-worth naming even though agentgrep has no reason to read them.
+worth naming even though agentgrep has no reason to read them. The
+catalogue names two: `grok.memory` describes Grok's index, and
+`windsurf.app_state` covers Windsurf's database inside its opaque
+`database/` folder.
 
 **Checkpoints, snapshots, and rewind state.** Several agents keep the
 file state needed to undo their own edits: Gemini's shadow-git roots
@@ -139,8 +145,11 @@ bare repositories under `snapshots/`. There is no snapshot role, so the
 few rows that do cover this land under `source_tree` or `cache`.
 
 **Telemetry.** Usage counters and analytics payloads — `statsig/`
-directories, Grok's `memtrace/`, per-agent analytics JSON. No row names
-them, except `claude.telemetry` for Claude Code's `telemetry/`.
+directories, Grok's `memtrace/`, per-agent analytics JSON. No row is
+given to them alone, except `claude.telemetry` for Claude Code's
+`telemetry/`; Cursor IDE's `molten/telemetry-pending.json` and Grok Bot's
+`sand-statsig-bootstrap.json` are single names in `cursor-ide.molten_state`
+and `grok.desktop_state`.
 
 ## Version detection strategies
 
@@ -191,7 +200,7 @@ is separately request-bounded, and routing evidence never establishes a result.
 
 ### Claude Code
 
-`observed_version`: ``claude-code v2.1.310`` (observed 2026-10-25).
+`observed_version`: ``claude-code v2.1.347`` (observed 2026-12-14).
 
 Claude honours `CLAUDE_CONFIG_DIR`, falling back to `${HOME}/.claude`.
 Its global prompt-history audit log lives at
@@ -282,7 +291,7 @@ because they have disjoint data homes and on-disk formats.
 
 ### Codex
 
-`observed_version`: ``codex-cli 0.164.0`` (observed 2026-10-25).
+`observed_version`: ``codex-cli 0.177.4`` (observed 2026-12-14).
 Codex honours `CODEX_HOME` for primary files. SQLite files resolve
 through `CODEX_SQLITE_HOME`, then `sqlite_home` in `config.toml`, then
 `CODEX_HOME`. On WSL, each Windows profile's `.codex` (Codex desktop) is a
@@ -328,7 +337,7 @@ present in Codex session metadata.
 
 ### Gemini CLI
 
-`observed_version`: ``gemini-cli v0.65.0`` (observed 2026-10-25); types
+`observed_version`: ``gemini-cli v0.73.0`` (observed 2026-12-13); types
 pinned at HEAD `927170fc`. Three adapters cover the three on-disk
 shapes:
 
@@ -396,7 +405,7 @@ shape wins over an app-version hint.
 
 ### Grok CLI
 
-`observed_version`: ``grok 1.0.70`` (observed 2026-10-25).
+`observed_version`: ``grok 1.0.112`` (observed 2026-12-13).
 
 Grok stores data under `${GROK_HOME or ${HOME}/.grok}/sessions/`
 using URL-encoded absolute project paths as directory keys
@@ -434,7 +443,7 @@ all carrying no user prompt payload and catalogued with
 
 ### Pi
 
-`observed_version`: ``pi v1.4.0`` (observed 2026-10-25).
+`observed_version`: ``pi v1.10.0`` (observed 2026-12-13).
 
 Pi (earendil-works) stores each conversation as one append-only JSONL
 file under `${PI_CODING_AGENT_DIR or ${HOME}/.pi/agent}/sessions/`,
@@ -469,7 +478,7 @@ log, and the npm extension install root.
 
 ### OpenCode
 
-`observed_version`: ``opencode v1.19.4`` (observed 2026-10-25).
+`observed_version`: ``opencode v1.19.6`` (observed 2026-12-13).
 
 OpenCode (anomalyco/opencode) stores conversations in a single SQLite
 database under `${XDG_DATA_HOME or ${HOME}/.local/share}/opencode/`,
@@ -518,7 +527,7 @@ output.
 
 ### VS Code (GitHub Copilot Chat)
 
-`observed_version`: ``VS Code 1.143.0`` (observed 2026-10-25).
+`observed_version`: ``VS Code 1.149.1`` (observed 2026-12-13).
 
 VS Code's built-in Copilot Chat stores readable JSON transcripts under
 the workbench `User/` directory, covered across the `Code`,
@@ -561,10 +570,12 @@ drift stays invisible until a human re-audits by hand.
 
 `docs/_observations/<agent>/<version>.toml` records the observation itself.
 Each manifest holds, per store, the record discriminator, the key set seen for
-each of its values, and the tables and columns of any SQLite file. Two
-manifests for the same agent at different versions diff as text, so "did Grok
-stop writing `timestamp`?" is a question you answer by reading rather than by
-re-opening the store.
+each of its values, and the tables and columns of any SQLite file. It covers
+every store with a discovery rule, whether or not default search opens it;
+`private` stores are never enumerated. SQLite files are opened as immutable, so
+reading one writes nothing beside it. Two manifests for the same agent at
+different versions diff as text, so "did Grok stop writing `timestamp`?" is a
+question you answer by reading rather than by re-opening the store.
 
 Backend pages render those shapes beside each store card, and the build warns
 when a catalogue stamp and the newest manifest disagree. The warning names both
@@ -585,7 +596,17 @@ version is bracketed by date instead.
 
 Manifests carry schema only. Source counts and the unclaimed-path list describe
 the machine an observation ran on rather than the agent it observed, so they
-stay out of the rendered page.
+stay out of the rendered page. On WSL the unclaimed-path list also covers the
+Windows-side homes each agent's probe lists, in `%USERPROFILE%`, `%APPDATA%`,
+or `%LOCALAPPDATA%` form. Rows that discover under one runtime store, as Claude
+Code and Cowork transcripts do, split its sources by their own path patterns.
+A source none of them names is counted in each sharing row's
+`unattributed_sources`, and `check` reports a change in that count.
+Manifests observed before 2026-12-13 counted every opt-in store as 0 sources,
+so an opt-in row whose count rises from 0 in a later manifest reflects the
+observer, not the agent. `claude.settings` and `claude.jobs` are counted but
+not key-sampled from 2026-12-14 on, because their top-level keys are names a
+user chose.
 
 ## Adding or updating a store
 

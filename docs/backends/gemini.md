@@ -9,7 +9,7 @@ so `--deep` does not select Gemini conversations.
 
 Base path: `~/.gemini` (env override: `GEMINI_CLI_HOME`).
 
-`observed_version`: `gemini-cli v0.65.0` (observed 2026-10-25);
+`observed_version`: `gemini-cli v0.73.0` (observed 2026-12-13);
 types pinned at HEAD `927170fc`.
 
 ## Stores
@@ -105,6 +105,12 @@ does not reach this backend.
 
 Each entry brackets a change between the observation that first saw it and
 the last one that did not; see {ref}`storage-observations`.
+
+### 0.73.0
+
+Observed 2026-12-13: no store changes since 0.65.0 (2026-10-25). The
+`~/.gemini/jetski-standalone-oauth-token` beside them belongs to the
+Antigravity 2 install; see {ref}`backend-antigravity-ide`.
 
 ### 0.65.0
 

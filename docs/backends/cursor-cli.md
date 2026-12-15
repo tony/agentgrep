@@ -121,6 +121,17 @@ reported as a slug.
 Each entry brackets a change between the observation that first saw it and
 the last one that did not; see {ref}`storage-observations`.
 
+### 2026.11.05-86047df
+
+Seen in 2026.11.05-86047df (2026-12-13); absent in 2026.10.22-27dcf5f
+(2026-10-25).
+
+- No transcript store changed shape.
+- `~/.cursor/shell-integration/zsh/` appears, holding zsh startup files,
+  catalogued as {storage:storeref}`cursor-cli.shell_integration`.
+- {storage:storeref}`cursor-cli.ai_tracking` now counts two sources: discovery also finds
+  the Windows-side `ai-code-tracking.db`, last written 2026-11-18.
+
 ### 2026.10.22-27dcf5f
 
 Seen in 2026.10.22-27dcf5f (2026-10-25); absent in 2026.09.10-fd3934a

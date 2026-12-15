@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from agentgrep.store_catalog._common import _CODEX_OBSERVED_AT
+from agentgrep.store_catalog._common import _CODEX_OBSERVED_AT, with_windows_home_variants
 from agentgrep.stores import (
     DiscoverySpec,
     StoreCoverage,
@@ -12,7 +12,7 @@ from agentgrep.stores import (
     VersionDetectionStrategy,
 )
 
-_CODEX_OBSERVED_VERSION = "codex-cli 0.164.0"
+_CODEX_OBSERVED_VERSION = "codex-cli 0.177.4"
 """App version the Codex rows below were verified against.
 
 The observation date lives in ``observed_at`` alone. Repeating it here
@@ -27,7 +27,7 @@ _CODEX_STORES: tuple[StoreDescriptor, ...] = (
         store_id="codex.history",
         role=StoreRole.PROMPT_HISTORY,
         format=StoreFormat.JSONL,
-        path_pattern="${CODEX_HOME or ${HOME}/.codex}/history.jsonl",
+        path_pattern="${CODEX_HOME or ${HOME}/.codex}/history.{jsonl,json}",
         env_overrides=("CODEX_HOME",),
         observed_version=_CODEX_OBSERVED_VERSION,
         observed_at=_CODEX_OBSERVED_AT,
@@ -1392,4 +1392,253 @@ _CODEX_STORES: tuple[StoreDescriptor, ...] = (
         coverage=StoreCoverage.CATALOG_ONLY,
         search_by_default=False,
     ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.archived_sessions",
+        role=StoreRole.PRIMARY_CHAT,
+        format=StoreFormat.OPAQUE,
+        path_pattern=(
+            "${CODEX_HOME or ${HOME}/.codex}/archived_sessions/rollout-<timestamp>-<uuid>.jsonl.zst"
+        ),
+        env_overrides=("CODEX_HOME",),
+        upstream_ref="github.com/openai/codex@50c90d2e/codex-rs/rollout/src/lib.rs#L89",
+        distinguishes_from=("codex.sessions", "codex.sessions_zst"),
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=(
+            "Archived threads: Codex moves a thread's rollout out of the date-sharded "
+            "`sessions/` tree into this flat directory, still zstd-compressed as "
+            "`codex.sessions_zst` rollouts. agentgrep discovers rollouts under `sessions/` "
+            "only, so archived threads are not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.turn_metadata",
+        role=StoreRole.SUPPLEMENTARY_CHAT,
+        format=StoreFormat.SQLITE,
+        path_pattern="${CODEX_HOME or ${HOME}/.codex}/turn_metadata_1.sqlite",
+        env_overrides=("CODEX_HOME",),
+        upstream_ref=(
+            "github.com/openai/codex@50c90d2e/codex-rs/app-server/src/turn_metadata.rs#L18"
+        ),
+        distinguishes_from=("codex.sessions",),
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=(
+            "The app server's staging cache for per-turn facts. `turns` (`rollout`, `turn_id`, "
+            "`position`, `final_agent_ordinal`) keys `facts` (`turn`, `ordinal`, `fact_index`, "
+            "`item_id`, `payload`). Most payloads are null; the rest are JSON with a `type` of "
+            "`webSearch`, `steer`, or `attachment`, and a `steer` fact carries the text a user "
+            "sent mid-turn in `input`. The same turns are in the rollout."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.generated_images",
+        role=StoreRole.CACHE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="${CODEX_HOME or ${HOME}/.codex}/generated_images/<id>/<file>.png",
+        env_overrides=("CODEX_HOME",),
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=(
+            "PNG images the image tool generated, one directory per id. Model output files, not "
+            "text."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.visualizations",
+        role=StoreRole.CACHE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="${CODEX_HOME or ${HOME}/.codex}/visualizations/YYYY/MM/DD/<id>/<file>",
+        env_overrides=("CODEX_HOME",),
+        platform_variants={"win32": "%USERPROFILE%/.codex/visualizations/YYYY/MM/DD/<id>/<file>"},
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=(
+            "Rendered visualization output, sharded by date then id: PNG and JPEG images, HTML "
+            "pages, and ZIP bundles. Model output files, not conversation text."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.slash_command_usage",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_ARRAY,
+        path_pattern="${CODEX_HOME or ${HOME}/.codex}/slash_command_usage.json",
+        env_overrides=("CODEX_HOME",),
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=(
+            "A JSON array of slash-command names, most recent first, used to rank the command "
+            "picker. Not conversation content."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.credentials",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern="${CODEX_HOME or ${HOME}/.codex}/.credentials.json",
+        env_overrides=("CODEX_HOME",),
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=("Credential material. Documented but never enumerated."),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.desktop_state",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern=(
+            "${CODEX_HOME or %USERPROFILE%/.codex}/{.codex-global-state.json,"
+            ".codex-global-state.sqlite,.codex-provisioning-<id>.guard}"
+        ),
+        platform_variants={
+            "win32": (
+                "${CODEX_HOME or %USERPROFILE%/.codex}/{.codex-global-state.json,"
+                ".codex-global-state.sqlite,.codex-provisioning-<id>.guard}"
+            )
+        },
+        env_overrides=("CODEX_HOME",),
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=(
+            "Codex desktop app state on Windows: `.codex-global-state.json`, keyed by "
+            "settings such as `desktop-first-seen-at-ms` and per-account remote "
+            "preferences, a SQLite copy with one `settings` table, and a "
+            "`.codex-provisioning-<id>.guard` marker. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.sandbox_state",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern=("${CODEX_HOME or ${HOME}/.codex}/{.sandbox/,.sandbox_migration,cap_sid}"),
+        env_overrides=("CODEX_HOME",),
+        distinguishes_from=("codex.sandbox_secrets",),
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=(
+            "Sandbox bookkeeping. `.sandbox_migration` is a version marker on both "
+            "systems; on Windows `.sandbox/` holds the read-deny ACL state and daily "
+            "sandbox logs, and `cap_sid` the capability SIDs the sandbox runs under, "
+            "keyed by workspace and writable root. "
+            "Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.sandbox_secrets",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="${CODEX_HOME or %USERPROFILE%/.codex}/.sandbox-secrets/",
+        platform_variants={"win32": "${CODEX_HOME or %USERPROFILE%/.codex}/.sandbox-secrets/"},
+        env_overrides=("CODEX_HOME",),
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes="Secrets of the Windows sandbox. Documented but never enumerated.",
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.app_runtime",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern=(
+            "${CODEX_HOME or ${HOME}/.codex}/{ambient-suggestions,computer-use,"
+            "node_repl,pets,thread-writer-locks,vendor_imports}/"
+        ),
+        env_overrides=("CODEX_HOME",),
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=(
+            "Runtime folders. `thread-writer-locks` appears on both systems; the "
+            "others, for ambient suggestions, computer use, the Node REPL tool, pets, "
+            "and vendored imports, were seen on Windows only. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.store_package",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern=(
+            "%LOCALAPPDATA%/Packages/OpenAI.Codex_2p2nqsd0c76g0/{AC,AppData,"
+            "LocalState,RoamingState,Settings,SystemAppData,TempState,"
+            "LocalCache/Local,LocalCache/LocalLow,LocalCache/Roaming/Microsoft,"
+            "LocalCache/codex-windows-runtime-framework-<id>,"
+            "LocalCache/primary-download}/"
+        ),
+        platform_variants={
+            "win32": (
+                "%LOCALAPPDATA%/Packages/OpenAI.Codex_2p2nqsd0c76g0/{AC,AppData,"
+                "LocalState,RoamingState,Settings,SystemAppData,TempState,"
+                "LocalCache/Local,LocalCache/LocalLow,LocalCache/Roaming/Microsoft,"
+                "LocalCache/codex-windows-runtime-framework-<id>,"
+                "LocalCache/primary-download}/"
+            ),
+        },
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=(
+            "The Codex desktop app's Microsoft Store package folder. Windows redirects the "
+            "app's `%APPDATA%` and `%LOCALAPPDATA%` writes into `LocalCache/Roaming` and "
+            "`LocalCache/Local`; `LocalCache/Local/Codex/Logs` holds its logs, and "
+            "`LocalCache` also keeps the downloaded runtime package. Sessions stay in "
+            "`%USERPROFILE%/.codex`. Not searched."
+        ),
+        distinguishes_from=("codex.desktop_web_profile",),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="codex",
+        store_id="codex.desktop_web_profile",
+        role=StoreRole.CACHE,
+        format=StoreFormat.OPAQUE,
+        path_pattern=(
+            "%LOCALAPPDATA%/Packages/OpenAI.Codex_2p2nqsd0c76g0/LocalCache/Roaming/Codex/web/"
+        ),
+        platform_variants={
+            "win32": (
+                "%LOCALAPPDATA%/Packages/OpenAI.Codex_2p2nqsd0c76g0/LocalCache/Roaming/Codex/web/"
+            ),
+        },
+        observed_version=_CODEX_OBSERVED_VERSION,
+        observed_at=_CODEX_OBSERVED_AT,
+        schema_notes=(
+            "The Codex desktop app's embedded Chromium profile, under its redirected "
+            "`%APPDATA%`: cookies, saved logins, web data, history, web storage, and an "
+            "installation id. Documented but never enumerated."
+        ),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
 )
+
+# Codex resolves `CODEX_HOME` or `~/.codex` from the user's home on every platform:
+# https://github.com/openai/codex/blob/57a808a3/codex-rs/utils/home-dir/src/lib.rs#L52-L59
+_CODEX_STORES = with_windows_home_variants(_CODEX_STORES, under="${HOME}/.codex")

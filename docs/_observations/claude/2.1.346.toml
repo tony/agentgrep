@@ -1,0 +1,1443 @@
+manifest_version = 1
+unclaimed = [
+    { path_pattern = "${HOME}/.claude/.gitignore", kind = "file" },
+    { path_pattern = "${HOME}/.claude/daemon.log", kind = "file" },
+    { path_pattern = "${HOME}/.claude/gh-pr-status-cache.json", kind = "file" },
+    { path_pattern = "${HOME}/.claude/skills.pre-symlink.20260820045622", kind = "dir" },
+    { path_pattern = "${HOME}/.claude/plugins/.last_inuse_sweep", kind = "file" },
+    { path_pattern = "${HOME}/.claude/plugins/blocklist.json", kind = "file" },
+    { path_pattern = "${HOME}/.claude/plugins/installed_plugins.json", kind = "file" },
+    { path_pattern = "${HOME}/.claude/plugins/known_marketplaces.json", kind = "file" },
+    { path_pattern = "${HOME}/.claude/plugins/plugin-catalog-cache.json", kind = "file" },
+]
+
+[agent]
+id = "claude"
+app_version = "2.1.346"
+version_source = "cli"
+
+[observation]
+observed_at = 2026-12-13
+platform = "linux"
+catalog_version = 46
+generator = "scripts/observe_stores.py"
+
+[[store]]
+id = "claude.global_config"
+path_pattern = "${HOME}/.claude.json"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.projects.subagent_meta"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/projects/<encoded_project>/<session_uuid>/subagents/{<agent>.meta.json,workflows/<run_id>/<agent>.meta.json}"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.worktrees"
+path_pattern = "<project_root>/.claude/worktrees/<name>"
+role = "source_tree"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.history"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/history.jsonl"
+role = "prompt_history"
+format = "jsonl"
+has_discovery = true
+source_count = 1
+discovers_as = [
+    "claude.history",
+]
+records_sampled = 400
+
+[store.record_keys]
+"*" = [
+    "display",
+    "pastedContents",
+    "project",
+    "timestamp",
+]
+
+[[store]]
+id = "claude.projects.session"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/projects/<encoded_project>/<session_uuid>.jsonl"
+role = "primary_chat"
+format = "jsonl"
+has_discovery = true
+source_count = 7406
+discovers_as = [
+    "claude.projects",
+]
+discriminator = "type"
+records_sampled = 13650
+
+[store.record_keys]
+agent-name = [
+    "agentName",
+    "sessionId",
+    "type",
+]
+ai-title = [
+    "aiTitle",
+    "sessionId",
+    "type",
+]
+api-request = [
+    "account",
+    "base",
+    "cacheControl",
+    "echoWireToolInputs",
+    "id",
+    "keep",
+    "params",
+    "querySource",
+    "requestDigest",
+    "sessionId",
+    "shapeHash",
+    "tail",
+    "thread",
+    "timestamp",
+    "type",
+    "version",
+]
+api-request-blob = [
+    "hash",
+    "message",
+    "sessionId",
+    "type",
+]
+api-request-route = [
+    "credential",
+    "provider",
+    "sessionId",
+    "type",
+]
+api-request-shape = [
+    "sessionId",
+    "shape",
+    "shapeHash",
+    "timestamp",
+    "type",
+    "version",
+]
+artifact-autoreact-ledger = [
+    "accountUuid",
+    "artifacts",
+    "sessionId",
+    "type",
+    "v",
+]
+artifact-comment-monitor = [
+    "artifacts",
+    "sessionId",
+    "type",
+    "v",
+]
+assistant = [
+    "advisorModel",
+    "apiBlockIndex",
+    "apiError",
+    "apiErrorParams",
+    "apiErrorStatus",
+    "apiErrorType",
+    "attributionMcpServer",
+    "attributionMcpTool",
+    "attributionPlugin",
+    "attributionSkill",
+    "cwd",
+    "dataFlowOn",
+    "effort",
+    "entrypoint",
+    "error",
+    "failedResponseHadNoToolCall",
+    "forkedFrom",
+    "gitBranch",
+    "isApiErrorMessage",
+    "isSidechain",
+    "madeBy",
+    "message",
+    "parentUuid",
+    "perTurnEffort",
+    "promptCacheRequested",
+    "quotaLimits",
+    "requestId",
+    "requestRef",
+    "requestSessionId",
+    "requestedModel",
+    "serverClassifierRequest",
+    "sessionId",
+    "session_id",
+    "slug",
+    "staysIfReplyIsCut",
+    "supersedesLimitRefusals",
+    "thinkingDisplay",
+    "thinkingDurationMs",
+    "timestamp",
+    "toolInputStreamMs",
+    "type",
+    "userType",
+    "uuid",
+    "version",
+    "wireIngestContext",
+    "wireToolInputs",
+]
+atis-latch = [
+    "atis",
+    "sessionId",
+    "type",
+]
+attachment = [
+    "attachment",
+    "cwd",
+    "dataFlowOn",
+    "entrypoint",
+    "forkedFrom",
+    "gitBranch",
+    "isSidechain",
+    "parentUuid",
+    "rendered",
+    "renderedBesideToolResult",
+    "renderedInHumanTurn",
+    "renderedRole",
+    "sessionId",
+    "session_id",
+    "slug",
+    "timestamp",
+    "type",
+    "userType",
+    "uuid",
+    "version",
+]
+bridge-session = [
+    "bridgeSessionId",
+    "lastSequenceNum",
+    "noHistoryBackfill",
+    "ownerAccountUuid",
+    "ownerOrganizationUuid",
+    "sessionId",
+    "type",
+]
+cost-state = [
+    "hasUnknownModelCost",
+    "modelUsage",
+    "sessionId",
+    "startTime",
+    "totalAPIDuration",
+    "totalAPIDurationWithoutRetries",
+    "totalCostUSD",
+    "totalDuration",
+    "totalLinesAdded",
+    "totalLinesRemoved",
+    "totalToolDuration",
+    "type",
+]
+custom-title = [
+    "customTitle",
+    "sessionId",
+    "type",
+]
+data-flow-incomplete = [
+    "codes",
+    "sessionId",
+    "type",
+    "v",
+]
+data-flow-records = [
+    "records",
+    "sessionId",
+    "snapshot",
+    "type",
+    "v",
+]
+derived-from = [
+    "sessionId",
+    "sessions",
+    "type",
+    "v",
+]
+file-history-delta = [
+    "backup",
+    "messageId",
+    "snapshotMessageId",
+    "timestamp",
+    "trackingPath",
+    "type",
+]
+file-history-snapshot = [
+    "isSnapshotUpdate",
+    "messageId",
+    "snapshot",
+    "type",
+]
+history-suppression = [
+    "cause",
+    "sessionId",
+    "ts",
+    "type",
+]
+last-prompt = [
+    "lastPrompt",
+    "leafUuid",
+    "sessionId",
+    "type",
+]
+mode = [
+    "mode",
+    "sessionId",
+    "type",
+]
+permission-mode = [
+    "permissionMode",
+    "sessionId",
+    "type",
+]
+queue-operation = [
+    "commandUuid",
+    "content",
+    "deliveryId",
+    "operation",
+    "reason",
+    "sessionId",
+    "timestamp",
+    "type",
+]
+session-owner = [
+    "accountUuid",
+    "organizationUuid",
+    "sessionId",
+    "type",
+    "via",
+]
+system = [
+    "commandRun",
+    "compactMetadata",
+    "content",
+    "cwd",
+    "dataFlowOn",
+    "durationMs",
+    "entrypoint",
+    "failedHookErrorIndexes",
+    "forkedFrom",
+    "gitBranch",
+    "hasOutput",
+    "hookAdditionalContext",
+    "hookCount",
+    "hookErrors",
+    "hookInfos",
+    "isMeta",
+    "isSidechain",
+    "level",
+    "logicalParentUuid",
+    "messageCount",
+    "parentUuid",
+    "pendingBackgroundAgentCount",
+    "preventedContinuation",
+    "sessionId",
+    "session_id",
+    "slug",
+    "stopReason",
+    "subtype",
+    "timestamp",
+    "toolUseID",
+    "type",
+    "url",
+    "userType",
+    "uuid",
+    "version",
+]
+tools-used = [
+    "sessionId",
+    "tools",
+    "type",
+]
+user = [
+    "clientPlatform",
+    "cwd",
+    "dataFlowOn",
+    "earlierMessages",
+    "entrypoint",
+    "forkedFrom",
+    "gitBranch",
+    "interruptedMessageId",
+    "invokedSkill",
+    "isCompactSummary",
+    "isMeta",
+    "isSidechain",
+    "isVisibleInTranscriptOnly",
+    "mcpCallNotReadOnly",
+    "mcpMeta",
+    "message",
+    "origin",
+    "parentUuid",
+    "permissionDecision",
+    "permissionMode",
+    "promptId",
+    "promptSource",
+    "queueSkipAttachments",
+    "queueSkipSlashCommands",
+    "queueTranscriptOnly",
+    "rowSource",
+    "sandboxed",
+    "sentAtMs",
+    "serverClassifierContext",
+    "sessionId",
+    "session_id",
+    "slug",
+    "sourceToolAssistantUUID",
+    "sourceToolUseID",
+    "summarizedTurnPromptUuids",
+    "timestamp",
+    "toolDenialBeforeRun",
+    "toolDenialKind",
+    "toolResultFileRefusal",
+    "toolResultScreened",
+    "toolResultTypedCommand",
+    "toolUseResult",
+    "turnAttributionKey",
+    "turnCompanion",
+    "turnOrigin",
+    "turnPosition",
+    "turnPromptId",
+    "type",
+    "userType",
+    "uuid",
+    "version",
+]
+
+[[store]]
+id = "claude.projects.subagent"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/projects/<encoded_project>/<session_uuid>/subagents/{<agent>.jsonl,workflows/<run_id>/<agent>.jsonl,workflows/<run_id>/journal.jsonl}"
+role = "supplementary_chat"
+format = "jsonl"
+has_discovery = true
+source_count = 9362
+discovers_as = [
+    "claude.projects_subagents",
+]
+discriminator = "type"
+records_sampled = 10166
+
+[store.record_keys]
+api-request = [
+    "agentId",
+    "base",
+    "cacheControl",
+    "echoWireToolInputs",
+    "id",
+    "keep",
+    "params",
+    "querySource",
+    "requestDigest",
+    "sessionId",
+    "shapeHash",
+    "tail",
+    "thread",
+    "timestamp",
+    "type",
+    "version",
+]
+api-request-blob = [
+    "agentId",
+    "hash",
+    "message",
+    "sessionId",
+    "type",
+]
+api-request-shape = [
+    "agentId",
+    "sessionId",
+    "shape",
+    "shapeHash",
+    "timestamp",
+    "type",
+    "version",
+]
+assistant = [
+    "advisorModel",
+    "agentId",
+    "apiBlockIndex",
+    "attributionAgent",
+    "cwd",
+    "dataFlowOn",
+    "effort",
+    "entrypoint",
+    "gitBranch",
+    "isSidechain",
+    "madeBy",
+    "message",
+    "parentUuid",
+    "perTurnEffort",
+    "promptCacheRequested",
+    "requestId",
+    "requestRef",
+    "requestedModel",
+    "sessionId",
+    "slug",
+    "thinkingDisplay",
+    "thinkingDurationMs",
+    "timestamp",
+    "toolInputStreamMs",
+    "toolLimits",
+    "type",
+    "userType",
+    "uuid",
+    "version",
+    "wireIngestContext",
+    "wireToolInputs",
+]
+attachment = [
+    "agentId",
+    "attachment",
+    "cwd",
+    "dataFlowOn",
+    "entrypoint",
+    "gitBranch",
+    "isSidechain",
+    "parentUuid",
+    "rendered",
+    "renderedRole",
+    "sessionId",
+    "slug",
+    "timestamp",
+    "toolLimits",
+    "type",
+    "userType",
+    "uuid",
+    "version",
+]
+data-flow-records = [
+    "agentId",
+    "records",
+    "sessionId",
+    "type",
+    "v",
+]
+user = [
+    "agentId",
+    "brief",
+    "cwd",
+    "dataFlowOn",
+    "entrypoint",
+    "gitBranch",
+    "isSidechain",
+    "message",
+    "parentUuid",
+    "permissionDecision",
+    "promptId",
+    "rowSource",
+    "sandboxed",
+    "sessionId",
+    "slug",
+    "sourceToolAssistantUUID",
+    "timestamp",
+    "toolCallEnded",
+    "toolDenialKind",
+    "toolLimits",
+    "toolResultScreened",
+    "toolUseResult",
+    "type",
+    "userType",
+    "uuid",
+    "version",
+]
+
+[[store]]
+id = "claude.cowork.session"
+path_pattern = "${HOME}/Library/Application Support/Claude/local-agent-mode-sessions/<account_uuid>/<org_uuid>/<session>/.claude/projects/<encoded_project>/<session_uuid>.jsonl"
+role = "primary_chat"
+format = "jsonl"
+has_discovery = true
+source_count = 0
+discovers_as = [
+    "claude.projects",
+]
+
+[[store]]
+id = "claude.cowork.subagent"
+path_pattern = "${HOME}/Library/Application Support/Claude/local-agent-mode-sessions/<account_uuid>/<org_uuid>/<session>/.claude/projects/<encoded_project>/<session_uuid>/subagents/<agent>.jsonl"
+role = "supplementary_chat"
+format = "jsonl"
+has_discovery = true
+source_count = 0
+discovers_as = [
+    "claude.projects_subagents",
+]
+
+[[store]]
+id = "claude.desktop_sessions"
+path_pattern = "${HOME}/Library/Application Support/Claude/claude-code-sessions/<account_uuid>/<org_uuid>/local_<uuid>.json"
+role = "app_state"
+format = "json_object"
+has_discovery = true
+source_count = 4
+discovers_as = [
+    "claude.desktop_sessions",
+]
+records_sampled = 4
+
+[store.record_keys]
+"*" = [
+    "alwaysAllowedReasons",
+    "appSpokeLast",
+    "archiveSetAtMs",
+    "autoChosenInApp",
+    "autoModeServerFallbackPrompt",
+    "bridgeSessionIds",
+    "bypassChosenInApp",
+    "chromePermissionMode",
+    "classifierSummaryEnabled",
+    "cliSessionId",
+    "completedTurns",
+    "connectorKeyHolders",
+    "createdAt",
+    "cronMade",
+    "cwd",
+    "effort",
+    "enabledMcpTools",
+    "envScopeId",
+    "folderPlace",
+    "gitAnchorsFolderRealpath",
+    "interruptedAwaitingPerson",
+    "isArchived",
+    "isStarred",
+    "lastActivityAt",
+    "lastAssistantCliSessionId",
+    "lastAssistantUuid",
+    "lastFocusedAt",
+    "lastSpawnRootDetected",
+    "lastTurnEdgeAt",
+    "latestUserFrameAt",
+    "model",
+    "originCwd",
+    "peerMessaged",
+    "permissionMode",
+    "postTurnSummary",
+    "postTurnSummaryFor",
+    "previousTitles",
+    "promptAppendSnapshot",
+    "publishedArtifacts",
+    "recordKind",
+    "remoteControlAutoEligible",
+    "remoteControlUserEnabled",
+    "remoteMcpServersConfig",
+    "reportFindingsCard",
+    "saidFirstParty",
+    "scratchPromptRecents",
+    "sendToProjectRemoteControlOffer",
+    "sessionId",
+    "sessionPermissionUpdates",
+    "sessionSettings",
+    "setupTools",
+    "shellFolders",
+    "spawnSeed",
+    "sshReattach",
+    "sshRemoteProcessId",
+    "sshRemoteTranscriptPath",
+    "startedFromEnvironmentId",
+    "steeredByRemoteClient",
+    "title",
+    "titleSetAtMs",
+    "titleSource",
+    "toolSurfaceSnapshot",
+    "turnBoxDeclared",
+    "turnBoxMounted",
+    "turnWrapUp",
+    "usedBeforeMcpScan",
+    "workedBranches",
+    "wslConfig",
+]
+
+[[store]]
+id = "claude.cowork.metadata"
+path_pattern = "${HOME}/Library/Application Support/Claude/local-agent-mode-sessions/<account_uuid>/<org_uuid>/local_<uuid>.json"
+role = "app_state"
+format = "json_object"
+has_discovery = true
+source_count = 0
+discovers_as = [
+    "claude.cowork.metadata",
+]
+
+[[store]]
+id = "claude.desktop_logs"
+path_pattern = "%LOCALAPPDATA%/Claude/Logs/*.log"
+role = "app_state"
+format = "text"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.desktop_chat_cache"
+path_pattern = "%APPDATA%/Claude/IndexedDB/https_claude.ai_0.indexeddb.{leveldb,blob}/"
+role = "cache"
+format = "leveldb"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.projects.memory"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/projects/<encoded_project>/memory/*.md"
+role = "persistent_memory"
+format = "md_frontmatter"
+has_discovery = true
+source_count = 1091
+discovers_as = [
+    "claude.projects.memory",
+]
+
+[[store]]
+id = "claude.memory_files"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/CLAUDE.md and known project roots/{CLAUDE.md,.claude.md}"
+role = "persistent_memory"
+format = "text"
+has_discovery = true
+source_count = 74
+discovers_as = [
+    "claude.memory_files",
+]
+
+[[store]]
+id = "claude.tasks"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/tasks/<task_list>/<task_id>.json"
+role = "todo"
+format = "json_object"
+has_discovery = true
+source_count = 48
+discovers_as = [
+    "claude.tasks",
+]
+records_sampled = 40
+
+[store.record_keys]
+"*" = [
+    "activeForm",
+    "blockedBy",
+    "blocks",
+    "description",
+    "id",
+    "status",
+    "subject",
+]
+
+[[store]]
+id = "claude.todos"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/todos/*.json"
+role = "todo"
+format = "json_object"
+has_discovery = true
+source_count = 0
+discovers_as = [
+    "claude.todos",
+]
+
+[[store]]
+id = "claude.sessions"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/sessions/"
+role = "app_state"
+format = "json_object"
+has_discovery = true
+source_count = 589
+discovers_as = [
+    "claude.sessions",
+]
+discriminator = "kind"
+records_sampled = 40
+
+[store.record_keys]
+interactive = [
+    "asksForConvertedSkills",
+    "bridgeSessionId",
+    "cwd",
+    "entrypoint",
+    "formerNames",
+    "hostSessionId",
+    "kind",
+    "messagingSocketPath",
+    "name",
+    "nameSince",
+    "nameSource",
+    "peerFeatures",
+    "peerProtocol",
+    "pid",
+    "pidDomain",
+    "procStart",
+    "sessionId",
+    "startedAt",
+    "status",
+    "statusUpdatedAt",
+    "updatedAt",
+    "version",
+]
+
+[[store]]
+id = "claude.store_db"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/__store.db"
+role = "app_state"
+format = "sqlite"
+has_discovery = true
+source_count = 1
+discovers_as = [
+    "claude.store_db",
+]
+
+[store.tables]
+__drizzle_migrations = [
+    "id",
+    "hash",
+    "created_at",
+]
+assistant_messages = [
+    "uuid",
+    "cost_usd",
+    "duration_ms",
+    "message",
+    "is_api_error_message",
+    "timestamp",
+    "model",
+]
+base_messages = [
+    "uuid",
+    "parent_uuid",
+    "session_id",
+    "timestamp",
+    "message_type",
+    "cwd",
+    "user_type",
+    "version",
+    "isSidechain",
+    "original_cwd",
+]
+conversation_summaries = [
+    "leaf_uuid",
+    "summary",
+    "updated_at",
+]
+user_messages = [
+    "uuid",
+    "message",
+    "tool_use_result",
+    "timestamp",
+    "is_at_mention_read",
+    "is_meta",
+]
+
+[[store]]
+id = "claude.plans"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/plans/*.md"
+role = "plan"
+format = "text"
+has_discovery = true
+source_count = 97
+discovers_as = [
+    "claude.plans",
+]
+
+[[store]]
+id = "claude.projects.workflows"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/projects/<encoded_project>/<session_uuid>/workflows/scripts/<name>.js"
+role = "app_state"
+format = "text"
+has_discovery = true
+source_count = 108
+discovers_as = [
+    "claude.projects.workflows",
+]
+
+[[store]]
+id = "claude.usage_data"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/usage-data/facets/<session>.json"
+role = "app_state"
+format = "json_object"
+has_discovery = true
+source_count = 0
+discovers_as = [
+    "claude.usage_data",
+]
+
+[[store]]
+id = "claude.projects.session_memory"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/projects/<encoded_project>/<session_uuid>/session-memory/summary.md"
+role = "persistent_memory"
+format = "text"
+has_discovery = true
+source_count = 0
+discovers_as = [
+    "claude.projects_session_memory",
+]
+
+[[store]]
+id = "claude.settings"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/{settings*.json,keybindings.json}"
+role = "app_state"
+format = "json_object"
+has_discovery = true
+source_count = 7
+discovers_as = [
+    "claude.settings",
+]
+records_sampled = 7
+
+[store.record_keys]
+"*" = [
+    "$docs",
+    "$schema",
+    "agentPushNotifEnabled",
+    "alwaysThinkingEnabled",
+    "attribution",
+    "autoMode",
+    "bindings",
+    "cleanupPeriodDays",
+    "compliance_taints",
+    "crossSessionInbound",
+    "defaults",
+    "effortLevel",
+    "enabledPlugins",
+    "env",
+    "extraKnownMarketplaces",
+    "hf-mcp-server",
+    "hooks",
+    "includeCoAuthoredBy",
+    "model",
+    "modelSettings",
+    "monitoring_notice",
+    "permissions",
+    "remoteControlAtStartup",
+    "restrictions",
+    "skillOverrides",
+    "skipDangerousModePermissionPrompt",
+    "theme",
+    "tui",
+]
+
+[[store]]
+id = "claude.credentials"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/.credentials.json"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.update_state"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/{.last-*,.last-update-result.json}"
+role = "app_state"
+format = "json_object"
+has_discovery = true
+source_count = 1
+discovers_as = [
+    "claude.update_state",
+]
+records_sampled = 1
+
+[store.record_keys]
+"*" = [
+    "error_code",
+    "outcome",
+    "path",
+    "status",
+    "timestamp",
+    "version_from",
+    "version_to",
+]
+
+[[store]]
+id = "claude.stats_cache"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/stats-cache.json"
+role = "cache"
+format = "json_object"
+has_discovery = true
+source_count = 1
+discovers_as = [
+    "claude.stats_cache",
+]
+records_sampled = 1
+
+[store.record_keys]
+"*" = [
+    "dailyActivity",
+    "dailyModelTokens",
+    "dailyModelTokensVersion",
+    "firstSessionDate",
+    "hourCounts",
+    "lastComputedDate",
+    "longestSession",
+    "modelUsage",
+    "shotDistribution",
+    "totalMessages",
+    "totalSessions",
+    "version",
+]
+
+[[store]]
+id = "claude.debug_logs"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/debug/"
+role = "app_state"
+format = "text"
+has_discovery = true
+source_count = 126
+discovers_as = [
+    "claude.debug_logs",
+]
+
+[[store]]
+id = "claude.backups"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/backups/"
+role = "cache"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.generic_cache"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/cache/"
+role = "cache"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.file_history"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/file-history/"
+role = "cache"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.shell_snapshots"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/shell-snapshots/*.sh"
+role = "app_state"
+format = "text"
+has_discovery = true
+source_count = 112
+discovers_as = [
+    "claude.shell_snapshots",
+]
+
+[[store]]
+id = "claude.image_cache"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/image-cache/<session>/<image>"
+role = "cache"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.context_mode"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/context-mode/"
+role = "app_state"
+format = "json_object"
+has_discovery = true
+source_count = 3
+discovers_as = [
+    "claude.context_mode",
+]
+records_sampled = 3
+
+[store.record_keys]
+"*" = [
+    "by_tool",
+    "bytes_indexed",
+    "bytes_returned",
+    "bytes_sandboxed",
+    "cache_bytes_saved",
+    "cache_hits",
+    "dollars_saved_lifetime",
+    "dollars_saved_session",
+    "kept_out",
+    "reduction_pct",
+    "schemaVersion",
+    "session_start",
+    "tokens_saved",
+    "tokens_saved_lifetime",
+    "total_calls",
+    "total_processed",
+    "updated_at",
+    "uptime_ms",
+    "version",
+]
+
+[[store]]
+id = "claude.security_state"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/{security/,security_warnings_state_*.json}"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.skills"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/skills/"
+role = "instruction"
+format = "text"
+has_discovery = true
+source_count = 353
+discovers_as = [
+    "claude.skills",
+]
+
+[[store]]
+id = "claude.commands"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/commands/"
+role = "instruction"
+format = "text"
+has_discovery = true
+source_count = 0
+discovers_as = [
+    "claude.commands",
+]
+
+[[store]]
+id = "claude.project_instructions"
+path_pattern = "${HOME}/<known_project_root>/.claude/{commands,agents,skills}/"
+role = "instruction"
+format = "text"
+has_discovery = true
+source_count = 465
+discovers_as = [
+    "claude.project_instructions",
+]
+
+[[store]]
+id = "claude.teams"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/teams/"
+role = "instruction"
+format = "json_object"
+has_discovery = true
+source_count = 0
+discovers_as = [
+    "claude.teams",
+]
+
+[[store]]
+id = "claude.session_env"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/session-env/"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.ide"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/ide/"
+role = "app_state"
+format = "json_object"
+has_discovery = true
+source_count = 0
+discovers_as = [
+    "claude.ide",
+]
+
+[[store]]
+id = "claude.chrome"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/chrome/"
+role = "app_state"
+format = "json_object"
+has_discovery = true
+source_count = 0
+discovers_as = [
+    "claude.chrome",
+]
+
+[[store]]
+id = "claude.native_install"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/local/"
+role = "app_state"
+format = "json_object"
+has_discovery = true
+source_count = 0
+discovers_as = [
+    "claude.native_install",
+]
+
+[[store]]
+id = "claude.jobs"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/jobs/"
+role = "app_state"
+format = "json_object"
+has_discovery = true
+source_count = 34
+discovers_as = [
+    "claude.jobs",
+]
+discriminator = "kind"
+records_sampled = 31
+
+[store.record_keys]
+"*" = [
+    "backend",
+    "bgIsolation",
+    "block",
+    "bridgeNoHistoryBackfill",
+    "bridgeOutboundOnly",
+    "bridgeOwnerAccountUuid",
+    "bridgeOwnerOrganizationUuid",
+    "bridgeSessionId",
+    "cases",
+    "children",
+    "cliVersion",
+    "createdAt",
+    "cwd",
+    "daemonShort",
+    "dangling",
+    "deadEpochReapedAt",
+    "defaultVersion",
+    "detail",
+    "exclude-agent-cases",
+    "exclude-cases",
+    "fan",
+    "firstTerminalAt",
+    "forkBoundaryAt",
+    "forkParentSessionId",
+    "forkSessionId",
+    "forkSourceAlive",
+    "inFlight",
+    "intent",
+    "interactiveLineage",
+    "lastTerminalAt",
+    "linkScanOffset",
+    "linkScanPath",
+    "mentions",
+    "name",
+    "nameSource",
+    "needs",
+    "outdir",
+    "output",
+    "ports",
+    "providerEnv",
+    "reapedMidWorkAt",
+    "respawnFlags",
+    "resumeSessionId",
+    "schema",
+    "servers",
+    "sessionId",
+    "state",
+    "suggestedReply",
+    "template",
+    "tempo",
+    "tests",
+    "tokens",
+    "updatedAt",
+    "url",
+    "worktreeBranch",
+    "worktreePath",
+]
+article = [
+    "abstract",
+    "hierarchy",
+    "identifier",
+    "kind",
+    "metadata",
+    "primaryContentSections",
+    "references",
+    "schemaVersion",
+    "sections",
+    "seeAlsoSections",
+    "variants",
+]
+
+[[store]]
+id = "claude.uploads"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/uploads/"
+role = "cache"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.paste_cache"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/paste-cache/"
+role = "cache"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.plugins_cache"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/plugins/cache/"
+role = "cache"
+format = "opaque"
+has_discovery = true
+source_count = 1502
+discovers_as = [
+    "claude.plugins_cache",
+]
+records_sampled = 6
+
+[store.record_keys]
+"*" = [
+    "author",
+    "description",
+    "homepage",
+    "hooks",
+    "name",
+    "version",
+]
+
+[[store]]
+id = "claude.plugins_marketplaces"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/plugins/marketplaces/<repo>/<plugin>/{agents,commands,skills}/<name>.md"
+role = "instruction"
+format = "md_frontmatter"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.telemetry"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/telemetry/1p_failed_events.<session_uuid>.<event_uuid>.json"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.daemon_status"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/daemon.status.json"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.mcp_auth_cache"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/mcp-needs-auth-cache.json"
+role = "cache"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.daemon"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/daemon/"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.hooks"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/hooks/<hook_script>"
+role = "app_state"
+format = "text"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.policy_limits"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/{policy-limits.json,policy-limits.json.signature.json,policy-limits.json.stamp.json}"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.remote_settings"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/{remote-settings.json,remote-settings.json.synced-at}"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.remote"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/remote/<component>/"
+role = "cache"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.plugin_directory_cache"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/plugins/plugin-directory-cache-v2.json"
+role = "cache"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.plugins_synced"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/plugins/synced/<account_org>/{.marketplaces.json,.last-complete-round}"
+role = "cache"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.mcp_discover_verdicts"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/state/mcp-discover-verdicts.json"
+role = "cache"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.scratch_dirs"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/{.cc-writes,bridge-spawn,dev-mods,seed-admin,ssh}/"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.plugins_pins"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/plugins/up-to-date-pins.json"
+role = "cache"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.plugins_data"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/plugins/data/<plugin>/"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.plugins_store"
+path_pattern = "${CLAUDE_CONFIG_DIR or ${HOME}/.claude}/plugins/store/<plugin>.json"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.desktop_profile"
+path_pattern = "%APPDATA%/Claude/{Cache,Code Cache,Crashpad,DawnGraphiteCache,DawnWebGPUCache,Extension State,File System,GPUCache,GPUPersistentCache,GrShaderCache,Local Storage,Network,Session Storage,ShaderCache,Shared Dictionary,VideoDecodeStats,WebStorage,blob_storage,shared_proto_db,DIPS,Local State,Preferences}"
+role = "cache"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.desktop_secrets"
+path_pattern = "%APPDATA%/Claude/{config.json,ssh-remote-server-state.json,remote-control-state.json,ccd-ids.json,ant-did,ant-device-registry.json}"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.desktop_state"
+path_pattern = "%APPDATA%/Claude/{artifact-apps-installed-win32.json,buddy-tokens.json,ccd-session-presets.json,claude-code-image-pages.json,claude_desktop_config.json,cowork-enabled-cli-ops.json,cowork-memory-resets.json,declarative_performance_observer.db,fcache,git-worktrees.json,last-good-load.json,last-run-marks.json,launch-image-pages.json,lockfile,mark-launch_in_progress,mcp-user-tool-toggles.json,plan-usage-history.json,ready-for-second-start,remote-file-download-parts.json,window-state.json}"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "claude.desktop_runtime"
+path_pattern = "%APPDATA%/Claude/{ChromeNativeHost,claude-code,claude-ssh-remote,downloads-under-way,git-shadow,logs,plugin-list,rpm,scheduled-task-grants,scratch-workspaces,sentry,spaces-present,ssh-cli-cache}/"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0

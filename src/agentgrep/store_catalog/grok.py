@@ -11,7 +11,7 @@ from agentgrep.stores import (
     StoreRole,
 )
 
-_GROK_OBSERVED_VERSION = "grok 1.0.70"
+_GROK_OBSERVED_VERSION = "grok 1.0.112"
 """App version the Grok CLI rows below were verified against.
 
 The observation date lives in ``observed_at`` alone. Repeating it here
@@ -554,6 +554,213 @@ _GROK_STORES: tuple[StoreDescriptor, ...] = (
         schema_notes=(
             "A signed copy of server-side settings: a `payload` string and its `signature`. Not "
             "conversation content."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="grok",
+        store_id="grok.mcp_logs",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.TEXT,
+        path_pattern="${GROK_HOME or ${HOME}/.grok}/logs/mcp/<server>.stderr.log",
+        env_overrides=("GROK_HOME",),
+        distinguishes_from=("grok.logs",),
+        observed_version=_GROK_OBSERVED_VERSION,
+        observed_at=_GROK_OBSERVED_AT,
+        schema_notes=(
+            "The standard error of each MCP server Grok starts, one file per server. Debugging "
+            "diagnostics, not chat content."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="grok",
+        store_id="grok.agent_host_sessions",
+        role=StoreRole.PRIMARY_CHAT,
+        format=StoreFormat.SQLITE,
+        path_pattern=(
+            "${GROK_HOME or ${HOME}/.grok}/agent-host-daemon/sessions/<session_id>/"
+            "{session.sqlite,meta.json}"
+        ),
+        env_overrides=("GROK_HOME",),
+        distinguishes_from=("grok.sessions",),
+        observed_version=_GROK_OBSERVED_VERSION,
+        observed_at=_GROK_OBSERVED_AT,
+        schema_notes=(
+            "Sessions run through the Grok Build desktop app's agent host. `session.sqlite` is "
+            "a key-value store with VS Code's two tables: `ItemTable` holds "
+            "`agentHost:sessionManifest` and `agentHost:listingProjection`, and `cursorDiskKV` "
+            "holds `agentHost:prompt:<n>` keys and `agentKv:blob:<hex>` conversation blobs. "
+            "`meta.json` carries `title`, `origin`, `createdAtMs`, `updatedAtMs`, `isArchived`, "
+            "and `latestRootBlobIdHex`. agentgrep does not read it."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="grok",
+        store_id="grok.agent_host_daemon",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="${GROK_HOME or ${HOME}/.grok}/agent-host-daemon/<entry>",
+        env_overrides=("GROK_HOME",),
+        distinguishes_from=("grok.agent_host_sessions",),
+        observed_version=_GROK_OBSERVED_VERSION,
+        observed_at=_GROK_OBSERVED_AT,
+        schema_notes=(
+            "The Grok Build agent-host daemon's own state: `data.sqlite` (daemon config keys "
+            "only), `versions/<hash>/` with `current` and `channel` pointers, "
+            "`node-compile-cache/`, `daemon.log`, and lock and pid files. Its sessions are "
+            "`grok.agent_host_sessions`."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="grok",
+        store_id="grok.build_desktop",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern="${GROK_HOME or ${HOME}/.grok}/build-desktop/",
+        env_overrides=("GROK_HOME",),
+        observed_version=_GROK_OBSERVED_VERSION,
+        observed_at=_GROK_OBSERVED_AT,
+        schema_notes=(
+            "The Grok Build desktop app's model catalogue and picker caches, beside "
+            "`byok.json`, which holds bring-your-own API keys. Seen on the Windows side only. "
+            "Documented but never enumerated."
+        ),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="grok",
+        store_id="grok.experiments_remote",
+        role=StoreRole.CACHE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern="${GROK_HOME or ${HOME}/.grok}/experiments_remote.json",
+        env_overrides=("GROK_HOME",),
+        observed_version=_GROK_OBSERVED_VERSION,
+        observed_at=_GROK_OBSERVED_AT,
+        schema_notes=(
+            "Server-assigned experiment flags: `experiments`, `fetched_at`, and `user_id`. Not "
+            "conversation content."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="grok",
+        store_id="grok.mcp_credentials",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern="${GROK_HOME or ${HOME}/.grok}/mcp_credentials.json",
+        env_overrides=("GROK_HOME",),
+        observed_version=_GROK_OBSERVED_VERSION,
+        observed_at=_GROK_OBSERVED_AT,
+        schema_notes=("Credentials for MCP servers. Documented but never enumerated."),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="grok",
+        store_id="grok.process_records",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="${GROK_HOME or ${HOME}/.grok}/process-records/",
+        env_overrides=("GROK_HOME",),
+        observed_version=_GROK_OBSERVED_VERSION,
+        observed_at=_GROK_OBSERVED_AT,
+        schema_notes=("A directory for records of processes Grok starts. Empty when observed."),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="grok",
+        store_id="grok.desktop_profile",
+        role=StoreRole.CACHE,
+        format=StoreFormat.OPAQUE,
+        path_pattern=(
+            "%APPDATA%/Grok Bot/{Cache,Code Cache,Crashpad,DawnGraphiteCache,"
+            "DawnWebGPUCache,GPUCache,Local Storage,Network,Partitions,"
+            "Session Storage,Shared Dictionary,blob_storage,DIPS,Local State,"
+            "Preferences}"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Grok Bot/{Cache,Code Cache,Crashpad,DawnGraphiteCache,"
+                "DawnWebGPUCache,GPUCache,Local Storage,Network,Partitions,"
+                "Session Storage,Shared Dictionary,blob_storage,DIPS,Local State,"
+                "Preferences}"
+            )
+        },
+        observed_version=_GROK_OBSERVED_VERSION,
+        observed_at=_GROK_OBSERVED_AT,
+        schema_notes=(
+            "The Grok Bot desktop app on Windows. Electron's Chromium profile: caches "
+            "(`Cache`, `Code Cache`, `GPUCache`, and the Dawn and shader caches), "
+            "`Local Storage`, `Session Storage`, `Network` (cookies), `Local State`, "
+            "and `Preferences`. Cookies and web storage can hold sign-in tokens, so "
+            "it is documented and never enumerated."
+        ),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="grok",
+        store_id="grok.desktop_secrets",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern="%APPDATA%/Grok Bot/sand-secrets.json",
+        platform_variants={"win32": "%APPDATA%/Grok Bot/sand-secrets.json"},
+        observed_version=_GROK_OBSERVED_VERSION,
+        observed_at=_GROK_OBSERVED_AT,
+        schema_notes=("The Grok Bot desktop app's secrets file. Documented but never enumerated."),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="grok",
+        store_id="grok.desktop_state",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern=(
+            "%APPDATA%/Grok Bot/{sand-client-persistence,sentry,"
+            "desktop-structured-log-spill.v1.json,sand-statsig-bootstrap.json,"
+            "window-state.json}"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Grok Bot/{sand-client-persistence,sentry,"
+                "desktop-structured-log-spill.v1.json,sand-statsig-bootstrap.json,"
+                "window-state.json}"
+            )
+        },
+        observed_version=_GROK_OBSERVED_VERSION,
+        observed_at=_GROK_OBSERVED_AT,
+        schema_notes=(
+            "The Grok Bot desktop app's state on Windows: a client persistence folder "
+            "holding one opaque blob, crash reports, a structured-log spill file, a "
+            "feature-flag bootstrap, and window state. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="grok",
+        store_id="grok.bot_settings",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern="%USERPROFILE%/.grokbot/{settings.json,.grokbot-data-root-v1}",
+        platform_variants={"win32": "%USERPROFILE%/.grokbot/{settings.json,.grokbot-data-root-v1}"},
+        observed_version=_GROK_OBSERVED_VERSION,
+        observed_at=_GROK_OBSERVED_AT,
+        schema_notes=(
+            "The Grok Bot desktop app's settings in the Windows profile: MCP servers, "
+            "per-server custom instructions and disabled tools, update, tunnel, and "
+            "WebAuthn proxy switches, and a `.grokbot-data-root-v1` marker. Not searched."
         ),
         coverage=StoreCoverage.CATALOG_ONLY,
         search_by_default=False,

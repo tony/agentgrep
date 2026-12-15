@@ -1,0 +1,336 @@
+manifest_version = 1
+unclaimed = [
+    { path_pattern = "${HOME}/.gemini/antigravity-cli/bin", kind = "dir" },
+    { path_pattern = "${HOME}/.gemini/antigravity-cli/builtin", kind = "dir" },
+    { path_pattern = "${HOME}/.gemini/antigravity-cli/cli.log", kind = "file" },
+    { path_pattern = "${HOME}/.gemini/antigravity-cli/crashes", kind = "dir" },
+    { path_pattern = "${HOME}/.gemini/antigravity-cli/installation_id", kind = "file" },
+    { path_pattern = "${HOME}/.gemini/antigravity-cli/jetski_state.pbtxt", kind = "file" },
+    { path_pattern = "${HOME}/.gemini/antigravity-cli/knowledge", kind = "dir" },
+    { path_pattern = "${HOME}/.gemini/antigravity-cli/last_check.timestamp", kind = "file" },
+    { path_pattern = "${HOME}/.gemini/antigravity-cli/presence", kind = "dir" },
+    { path_pattern = "${HOME}/.gemini/antigravity-cli/scratch", kind = "dir" },
+    { path_pattern = "${HOME}/.gemini/antigravity-cli/settings.json", kind = "file" },
+    { path_pattern = "${HOME}/.gemini/antigravity-cli/updater", kind = "dir" },
+]
+
+[agent]
+id = "antigravity-cli"
+app_version = "1.5.30"
+version_source = "cli"
+
+[observation]
+observed_at = 2026-12-13
+platform = "linux"
+catalog_version = 46
+generator = "scripts/observe_stores.py"
+
+[[store]]
+id = "antigravity-cli.history"
+path_pattern = "${HOME}/.gemini/antigravity-cli/history.jsonl"
+role = "prompt_history"
+format = "jsonl"
+has_discovery = true
+source_count = 1
+discovers_as = [
+    "antigravity-cli.history",
+]
+discriminator = "type"
+records_sampled = 400
+
+[store.record_keys]
+"*" = [
+    "conversationId",
+    "display",
+    "timestamp",
+    "workspace",
+]
+slash_command = [
+    "conversationId",
+    "display",
+    "timestamp",
+    "type",
+    "workspace",
+]
+
+[[store]]
+id = "antigravity-cli.conversations"
+path_pattern = "${HOME}/.gemini/antigravity-cli/conversations/<conversation_uuid>.db"
+role = "primary_chat"
+format = "sqlite"
+has_discovery = true
+source_count = 525
+discovers_as = [
+    "antigravity-cli.conversations",
+]
+
+[store.tables]
+battle_mode_infos = [
+    "idx",
+    "data",
+]
+executor_metadata = [
+    "idx",
+    "data",
+]
+gen_metadata = [
+    "idx",
+    "data",
+    "size",
+]
+parent_references = [
+    "idx",
+    "data",
+]
+steps = [
+    "idx",
+    "step_type",
+    "status",
+    "has_subtrajectory",
+    "metadata",
+    "error_details",
+    "permissions",
+    "task_details",
+    "render_info",
+    "step_payload",
+    "step_format",
+]
+trajectory_meta = [
+    "trajectory_id",
+    "cascade_id",
+    "trajectory_type",
+    "source",
+]
+trajectory_metadata_blob = [
+    "id",
+    "data",
+]
+
+[[store]]
+id = "antigravity-cli.transcript"
+path_pattern = "${HOME}/.gemini/antigravity-cli/brain/<conversation_uuid>/.system_generated/logs/transcript_full.jsonl"
+role = "supplementary_chat"
+format = "jsonl"
+has_discovery = true
+source_count = 521
+discovers_as = [
+    "antigravity-cli.transcript",
+]
+discriminator = "type"
+records_sampled = 4974
+
+[store.record_keys]
+CHECKPOINT = [
+    "cache_read_tokens",
+    "content",
+    "created_at",
+    "input_tokens",
+    "output_tokens",
+    "source",
+    "status",
+    "step_index",
+    "type",
+]
+ERROR_MESSAGE = [
+    "content",
+    "created_at",
+    "error",
+    "source",
+    "status",
+    "step_index",
+    "type",
+]
+GENERIC = [
+    "content",
+    "created_at",
+    "error",
+    "source",
+    "status",
+    "step_index",
+    "type",
+]
+PLANNER_RESPONSE = [
+    "cache_read_tokens",
+    "content",
+    "created_at",
+    "input_tokens",
+    "model",
+    "output_tokens",
+    "source",
+    "status",
+    "step_index",
+    "thinking",
+    "tool_calls",
+    "type",
+]
+SYSTEM_MESSAGE = [
+    "content",
+    "created_at",
+    "source",
+    "status",
+    "step_index",
+    "type",
+]
+USER_INPUT = [
+    "content",
+    "created_at",
+    "source",
+    "status",
+    "step_index",
+    "type",
+]
+
+[[store]]
+id = "antigravity-cli.implicit"
+path_pattern = "${HOME}/.gemini/antigravity-cli/implicit/<conversation_uuid>.pb"
+role = "supplementary_chat"
+format = "protobuf"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.brain"
+path_pattern = "${HOME}/.gemini/antigravity-cli/brain/**/*.md"
+role = "plan"
+format = "text"
+has_discovery = true
+source_count = 665
+discovers_as = [
+    "antigravity-cli.brain",
+]
+
+[[store]]
+id = "antigravity-cli.skills"
+path_pattern = "${HOME}/.gemini/config/skills/<name>/SKILL.md"
+role = "instruction"
+format = "md_frontmatter"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.cache"
+path_pattern = "${HOME}/.gemini/antigravity-cli/cache/"
+role = "cache"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.log"
+path_pattern = "${HOME}/.gemini/antigravity-cli/log/"
+role = "app_state"
+format = "text"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.oauth"
+path_pattern = "${HOME}/.gemini/antigravity-cli/antigravity-oauth-token"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.gh_skills"
+path_pattern = "${HOME}/.gemini/antigravity-cli/skills/<skill>/SKILL.md"
+role = "instruction"
+format = "md_frontmatter"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.plugins"
+path_pattern = "${HOME}/.gemini/config/plugins/<plugin>/skills/<skill>/SKILL.md"
+role = "instruction"
+format = "md_frontmatter"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.config"
+path_pattern = "${HOME}/.gemini/config/config.json"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.import_manifest"
+path_pattern = "${HOME}/.gemini/config/import_manifest.json"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.mcp_config"
+path_pattern = "${HOME}/.gemini/config/mcp_config.json"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.mcp_tools"
+path_pattern = "${HOME}/.gemini/antigravity-cli/mcp/<server>/<tool>.json"
+role = "cache"
+format = "json_object"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.annotations"
+path_pattern = "${HOME}/.gemini/antigravity-cli/annotations/<conversation_uuid>.pbtxt"
+role = "app_state"
+format = "text"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.jetbox_summaries"
+path_pattern = "${HOME}/.gemini/antigravity-cli/jetbox_summaries_proto.pb"
+role = "cache"
+format = "protobuf"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.plugin_data"
+path_pattern = "${HOME}/.gemini/antigravity-cli/plugin_data/<plugin>/"
+role = "app_state"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.worktrees"
+path_pattern = "${HOME}/.gemini/antigravity-cli/worktrees/<id>/"
+role = "app_state"
+format = "text"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.sidecar_sdk"
+path_pattern = "${HOME}/.gemini/config/{node_modules,sidecars}/"
+role = "source_tree"
+format = "opaque"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.conversation_summaries"
+path_pattern = "${HOME}/.gemini/antigravity-cli/conversation_summaries.db"
+role = "supplementary_chat"
+format = "sqlite"
+has_discovery = false
+source_count = 0
+
+[[store]]
+id = "antigravity-cli.projects"
+path_pattern = "${HOME}/.gemini/config/{projects/<id>.json,.migrated}"
+role = "app_state"
+format = "json_object"
+has_discovery = false
+source_count = 0

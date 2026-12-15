@@ -15,7 +15,7 @@ Windows profile's `%USERPROFILE%/.claude` is searched too; see
 {doc}`windows`. The Claude desktop app adds its own directory, covered under
 {ref}`backend-claude-desktop`.
 
-`observed_version`: `claude-code v2.1.310` (observed 2026-10-25).
+`observed_version`: `claude-code v2.1.347` (observed 2026-12-14).
 
 ## Stores
 
@@ -92,13 +92,17 @@ renamed once and never re-titled after a long stretch would carry no title.
 A title is searchable text, so a term in it matches every record of the
 session.
 
-Sub-agent dispatches nest under `<session_uuid>/subagents/` and use
-the same record parser. agentgrep reports them as the distinct runtime store
+Sub-agent dispatches nest under `<session_uuid>/subagents/`. A Workflow-tool
+run keeps its sub-agents under `subagents/workflows/<run_id>/`, which is not the
+`workflows/scripts/` folder beside `subagents/`. Each run folder also holds a
+`journal.jsonl` of run events, which yields no records. All of them go through
+the same record parser, and agentgrep reports them as the distinct runtime store
 `claude.projects_subagents` so main session files and nested sub-agent files do
-not collapse into one source. Each sub-agent transcript titles its records
-from the {storage:storeref}`claude.projects.subagent_meta` sidecar beside it:
-the dispatch `description`, else its `name`. A title is searchable text, so a
-term in it matches every record of that transcript.
+not collapse into one source. A sub-agent transcript titles its records from
+the {storage:storeref}`claude.projects.subagent_meta` sidecar beside it, when it
+has one that names the run: the dispatch `description`, else its `name`. A
+title is searchable text, so a term in it matches every record of that
+transcript.
 
 ### Store database
 
@@ -217,6 +221,52 @@ prompt history.
 Each entry brackets a change between the observation that first saw it and
 the last one that did not; see {ref}`storage-observations`.
 
+### 2.1.347
+
+Seen in 2.1.347 (2026-12-14); absent in 2.1.346 (2026-12-13).
+
+- `rm-guard/` appears: one folder per session that Claude Code puts on
+  `PATH`, where a script can run in place of `rm`. It is catalogued as
+  {storage:storeref}`claude.rm_guard` and is not searched.
+- Records under `sessions/` whose `kind` is `interactive` add `sessionSince`.
+  Search does not read this store.
+- The manifest has no key sample for `claude.settings` or `claude.jobs`. The
+  observer stopped sampling them because their top-level keys are names a
+  user chose; Claude did not change them.
+- `attributionSkill`, `isMeta`, and `renderedInHumanTurn` are back in the
+  subagent sample. The 2.1.268 through 2.1.310 manifests list them there
+  too, so their return is sample turnover.
+
+### 2.1.346
+
+Seen in 2.1.346 (2026-12-13); absent in 2.1.310 (2026-10-25).
+
+- Session transcripts add nine record types: `api-request-route`,
+  `artifact-autoreact-ledger`, `artifact-comment-monitor`,
+  `data-flow-incomplete`, `data-flow-records`, `derived-from`,
+  `history-suppression`, `session-owner`, and `tools-used`. Subagent
+  transcripts add `data-flow-records`. None carries a role-tagged message,
+  and across every transcript on the observed machine none yielded a
+  result.
+- User records add `earlierMessages`, a list of `kind` and `text` items with
+  no role; search does not read it, so the messages it repeats are not
+  returned twice. They also add `clientPlatform`, `dataFlowOn`,
+  `invokedSkill`, `mcpCallNotReadOnly`, `mcpMeta`, `queueTranscriptOnly`,
+  `rowSource`, `sentAtMs`, `serverClassifierContext`,
+  `summarizedTurnPromptUuids`, `toolDenialBeforeRun`,
+  `toolResultFileRefusal`, `toolResultScreened`, `toolResultTypedCommand`,
+  `turnAttributionKey`, and `turnPromptId`.
+- Assistant records add `apiErrorType`, `dataFlowOn`,
+  `failedResponseHadNoToolCall`, `madeBy`, `promptCacheRequested`,
+  `requestSessionId`, `serverClassifierRequest`, `staysIfReplyIsCut`,
+  `supersedesLimitRefusals`, and `toolInputStreamMs`. System records add
+  `failedHookErrorIndexes` and `url`. Subagent records add `brief`,
+  `toolCallEnded`, and `toolLimits`. `api-request` records add `account`,
+  `echoWireToolInputs`, and `thread`; `bridge-session` records add
+  `noHistoryBackfill`. Search reads none of these keys.
+- `~/.claude/plugins/up-to-date-pins.json` appears, catalogued as
+  {storage:storeref}`claude.plugins_pins`.
+
 ### 2.1.310
 
 Seen in 2.1.310 (2026-10-25); absent in 2.1.269 (2026-09-11).
@@ -234,9 +284,10 @@ Seen in 2.1.310 (2026-10-25); absent in 2.1.269 (2026-09-11).
   `wireToolInputs`. User records add `interruptedMessageId`,
   `permissionDecision`, `queueSkipSlashCommands`, `sandboxed`, `turnOrigin`,
   and `turnPosition`. Search reads none of them.
-- The sample carries no `slug`, which the 2.1.226 through 2.1.269 manifests
-  list on assistant, attachment, system, and user records. Transcripts
-  written by 2.1.299 still carry it, so it went between 2.1.299 and 2.1.310.
+- Session records in the sample carry no `slug`, which the 2.1.226 through
+  2.1.269 manifests list on assistant, attachment, system, and user records.
+  Subagent records still carry it, and the 2.1.346 manifest lists it on
+  session records again, so its absence is sample turnover.
 - The rest of the diff is sample turnover: `pr-link`, `compactMetadata`,
   `logicalParentUuid`, `isCompactSummary`, and `isVisibleInTranscriptOnly`
   still occur in recent transcripts.

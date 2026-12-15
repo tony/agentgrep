@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from agentgrep.store_catalog._common import _ANTIGRAVITY_IDE_OBSERVED_AT
+from agentgrep.store_catalog._common import (
+    _ANTIGRAVITY_IDE_OBSERVED_AT,
+    with_windows_home_variants,
+)
 from agentgrep.stores import (
     DiscoverySpec,
     StoreCoverage,
@@ -11,20 +14,22 @@ from agentgrep.stores import (
     StoreRole,
 )
 
-_ANTIGRAVITY_IDE_OBSERVED_VERSION = "Antigravity 1.13.3"
+_ANTIGRAVITY_IDE_OBSERVED_VERSION = "Antigravity 2.40.1"
 """App version the antigravity-ide rows below were verified against.
 
 The observation date lives in ``observed_at`` alone. Repeating it here
 is how one row drifted to a date its own module constant disagreed with.
 ``observations/`` records the store shapes seen at this version.
 
-The observer reads no version for the desktop app, so its manifest is
-``unknown.toml``. This one comes from the ``product.json`` of the WSL
-remote-server build under ``~/.antigravity-server/bin/``, the build that
-last wrote the stores below. The Windows app installed beside it is
-Antigravity IDE 2.5.5 (VS Code 1.107.0); it keeps its own
-``.gemini/antigravity`` tree on the Windows side, which these rows do not
-cover.
+The version is the WSL remote-server build under
+``~/.antigravity-server/bin/``, the build that last wrote the stores below.
+Antigravity 2 is an Electron desktop app, not a VS Code fork: its server
+keeps ``bin/<version>/language_server`` and no ``product.json``, so the
+folder name is the version. Antigravity 1 kept ``bin/<commit>/product.json``
+with the app version in ``ideVersion``. The Windows app installed beside it
+is Antigravity 2.40.0; it keeps its own ``.gemini/antigravity`` tree in the
+Windows profile, which the rows under that folder name in their ``win32``
+variants, and its Electron profile under ``%APPDATA%/Antigravity``.
 """
 
 
@@ -186,4 +191,235 @@ _ANTIGRAVITY_IDE_STORES: tuple[StoreDescriptor, ...] = (
         schema_notes="Staging cache files. Cache state, not conversation history.",
         search_by_default=False,
     ),
+    StoreDescriptor(
+        agent="antigravity-ide",
+        store_id="antigravity-ide.conversation_summaries",
+        role=StoreRole.SUPPLEMENTARY_CHAT,
+        format=StoreFormat.SQLITE,
+        path_pattern="${HOME}/.gemini/antigravity/conversation_summaries.db",
+        platform_variants={"win32": "%USERPROFILE%/.gemini/antigravity/conversation_summaries.db"},
+        distinguishes_from=("antigravity-ide.conversations", "antigravity-ide.hub_summaries"),
+        observed_version=_ANTIGRAVITY_IDE_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_IDE_OBSERVED_AT,
+        schema_notes=(
+            "Plain SQLite that Antigravity 2 keeps beside its conversations. "
+            "`conversation_summaries` has one row per conversation: `title` and `preview` as "
+            "text, `raw_summary` as a blob, `step_count`, `last_modified_time`, "
+            "`last_user_input_time`, `workspace_uris`, `project_id`, `agent_name`, `source`, "
+            "`status`, and parent and battle links. `conversations_fts` is an FTS5 index over "
+            "chunks of whole conversations, with `title`, `workspace`, `project`, `user_body`, "
+            "and `agent_body` stored as text. agentgrep does not read it."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="antigravity-ide",
+        store_id="antigravity-ide.hub_summaries",
+        role=StoreRole.CACHE,
+        format=StoreFormat.PROTOBUF,
+        path_pattern="${HOME}/.gemini/antigravity/agyhub_summaries_proto.pb",
+        distinguishes_from=("antigravity-ide.conversation_summaries",),
+        observed_version=_ANTIGRAVITY_IDE_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_IDE_OBSERVED_AT,
+        schema_notes=(
+            "An undecoded protobuf blob of conversation summaries with long readable UTF-8 "
+            "runs. It is the desktop app's counterpart of agy's "
+            "`jetbox_summaries_proto.pb`. agentgrep has not decoded it."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="antigravity-ide",
+        store_id="antigravity-ide.state",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.TEXT,
+        path_pattern="${HOME}/.gemini/antigravity/antigravity_state.pbtxt",
+        platform_variants={"win32": "%USERPROFILE%/.gemini/antigravity/antigravity_state.pbtxt"},
+        observed_version=_ANTIGRAVITY_IDE_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_IDE_OBSERVED_AT,
+        schema_notes=(
+            "Protobuf text format: onboarding progress, `seen_nuxs`, migration flags "
+            "(`migrate_convos_into_projects`, `migrate_retroactive_projects`), `product_skin`, "
+            "`installation_uuid`, and `last_selected_agent_model`. The desktop app's "
+            "counterpart of agy's `jetski_state.pbtxt`. Not conversation content."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="antigravity-ide",
+        store_id="antigravity-ide.runtime",
+        role=StoreRole.SOURCE_TREE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="${HOME}/.gemini/antigravity/{bin,lib,builtin}/",
+        platform_variants={"win32": "%USERPROFILE%/.gemini/antigravity/{bin,lib,builtin}/"},
+        observed_version=_ANTIGRAVITY_IDE_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_IDE_OBSERVED_AT,
+        schema_notes=(
+            "What Antigravity 2 unpacks on first run: `bin/agentapi` (`agentapi.bat` on "
+            "Windows), `lib/node_modules/sidecar_sdk`, and `builtin/`, which holds bundled "
+            "`skills/`, `plugins/`, and `contrib/` behind a `.manifest` and `.checksum`. "
+            "Shipped code and instructions, not history."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="antigravity-ide",
+        store_id="antigravity-ide.runtime_state",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="${HOME}/.gemini/antigravity/{crashes,daemon,sidecar_data}/",
+        platform_variants={
+            "win32": "%USERPROFILE%/.gemini/antigravity/{crashes,daemon,sidecar_data}/"
+        },
+        observed_version=_ANTIGRAVITY_IDE_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_IDE_OBSERVED_AT,
+        schema_notes=(
+            "Runtime directories: crash dumps, daemon state, and a log directory per sidecar "
+            "under `sidecar_data/`. `crashes/` and `daemon/` were empty when observed."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="antigravity-ide",
+        store_id="antigravity-ide.plugin_data",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="${HOME}/.gemini/antigravity/plugin_data/<plugin>/",
+        distinguishes_from=("antigravity-cli.plugin_data",),
+        observed_version=_ANTIGRAVITY_IDE_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_IDE_OBSERVED_AT,
+        schema_notes=(
+            "A directory per installed plugin for the plugin's own state, as in agy's "
+            "`plugin_data/`."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="antigravity-ide",
+        store_id="antigravity-ide.marketplaces",
+        role=StoreRole.CACHE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern="${HOME}/.gemini/antigravity/cache/marketplaces/<marketplace>/",
+        observed_version=_ANTIGRAVITY_IDE_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_IDE_OBSERVED_AT,
+        schema_notes=(
+            "Cached plugin marketplace listings, one directory per marketplace, holding JSON. "
+            "Cache state, not conversation history."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="antigravity-ide",
+        store_id="antigravity-ide.standalone_oauth",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="${HOME}/.gemini/jetski-standalone-oauth-token",
+        observed_version=_ANTIGRAVITY_IDE_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_IDE_OBSERVED_AT,
+        schema_notes=(
+            "OAuth token material, written when Antigravity 2 was installed; `jetski` is "
+            "Antigravity's internal name for its agent. Documented but never enumerated."
+        ),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="antigravity-ide",
+        store_id="antigravity-ide.installation_id",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.TEXT,
+        path_pattern="${HOME}/.gemini/antigravity/installation_id",
+        observed_version=_ANTIGRAVITY_IDE_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_IDE_OBSERVED_AT,
+        schema_notes="Per-install identifier. Documented but never enumerated.",
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="antigravity-ide",
+        store_id="antigravity-ide.desktop_profile",
+        role=StoreRole.CACHE,
+        format=StoreFormat.OPAQUE,
+        path_pattern=(
+            "%APPDATA%/Antigravity/{Cache,Code Cache,DawnGraphiteCache,"
+            "DawnWebGPUCache,GPUCache,GPUPersistentCache,GrShaderCache,Local Storage,"
+            "Network,Partitions,Session Storage,ShaderCache,Shared Dictionary,"
+            "blob_storage,DIPS,Local State,Preferences}"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Antigravity/{Cache,Code Cache,DawnGraphiteCache,"
+                "DawnWebGPUCache,GPUCache,GPUPersistentCache,GrShaderCache,Local Storage,"
+                "Network,Partitions,Session Storage,ShaderCache,Shared Dictionary,"
+                "blob_storage,DIPS,Local State,Preferences}"
+            )
+        },
+        observed_version=_ANTIGRAVITY_IDE_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_IDE_OBSERVED_AT,
+        schema_notes=(
+            "Antigravity's Windows desktop app. Electron's Chromium profile: caches "
+            "(`Cache`, `Code Cache`, `GPUCache`, and the Dawn and shader caches), "
+            "`Local Storage`, `Session Storage`, `Network` (cookies), `Local State`, "
+            "and `Preferences`. Cookies and web storage can hold sign-in tokens, so "
+            "it is documented and never enumerated."
+        ),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="antigravity-ide",
+        store_id="antigravity-ide.desktop_identity",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.OPAQUE,
+        path_pattern="%APPDATA%/Antigravity/{.updaterId,credential-user-scope}",
+        platform_variants={"win32": "%APPDATA%/Antigravity/{.updaterId,credential-user-scope}"},
+        observed_version=_ANTIGRAVITY_IDE_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_IDE_OBSERVED_AT,
+        schema_notes=(
+            "The updater's install id and the desktop app's credential scope. "
+            "Documented but never enumerated."
+        ),
+        coverage=StoreCoverage.PRIVATE,
+        search_by_default=False,
+    ),
+    StoreDescriptor(
+        agent="antigravity-ide",
+        store_id="antigravity-ide.desktop_state",
+        role=StoreRole.APP_STATE,
+        format=StoreFormat.JSON_OBJECT,
+        path_pattern=(
+            "%APPDATA%/Antigravity/{bin,logs,app_storage.json,lockfile,window_state.json,"
+            "wsl_state.json,declarative_performance_observer.db}"
+        ),
+        platform_variants={
+            "win32": (
+                "%APPDATA%/Antigravity/{bin,logs,app_storage.json,lockfile,window_state.json,"
+                "wsl_state.json,declarative_performance_observer.db}"
+            )
+        },
+        observed_version=_ANTIGRAVITY_IDE_OBSERVED_VERSION,
+        observed_at=_ANTIGRAVITY_IDE_OBSERVED_AT,
+        schema_notes=(
+            "Antigravity's Windows desktop app state: its `bin` and `logs` folders, "
+            "app storage, window and WSL state, a performance database, and the empty "
+            "launch marker `lockfile`. Not searched."
+        ),
+        coverage=StoreCoverage.CATALOG_ONLY,
+        search_by_default=False,
+    ),
+)
+
+# The Windows app keeps its own `.gemini/antigravity` tree in the user's profile;
+# `~/.antigravity-server` and `~/.cache/antigravity` belong to the Linux remote
+# server.
+_ANTIGRAVITY_IDE_STORES = with_windows_home_variants(
+    _ANTIGRAVITY_IDE_STORES,
+    under="${HOME}/.gemini/antigravity/",
 )
